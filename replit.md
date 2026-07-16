@@ -1,10 +1,11 @@
-# [Project name]
+# FocusFlow
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+An ADHD focus companion app — Pomodoro timers with growing tree animations (Forest-inspired), Todoist-style task management, weekly scheduling, and distraction blocking.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/focus-app run dev` — run the frontend (port auto-assigned)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -14,6 +15,7 @@ _Replace the heading above with the project's name, and this line with one sente
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Frontend: React + Vite + Wouter + Framer Motion + TailwindCSS
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
@@ -22,15 +24,26 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — single source of truth for all API contracts
+- `lib/db/src/schema/` — Drizzle table schemas (tasks, focus_sessions, schedule_blocks, restrictions)
+- `artifacts/api-server/src/routes/` — Express route handlers (tasks, sessions, schedule, restrictions, stats)
+- `artifacts/focus-app/src/pages/` — React page components
+- `artifacts/focus-app/src/index.css` — theme (forest green / amber palette CSS variables)
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- daysOfWeek on schedule blocks stored as JSON string in a text column (Drizzle/Postgres array adds complexity for minimal gain)
+- Timer is fully local (countdown in React state); sessions are persisted on start/complete via API
+- Stats endpoints compute on the fly from sessions + tasks — no materialized stats table
+- Focus streak counted by consecutive distinct days with at least one completed focus session
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Dashboard with today's stats, streak counter, upcoming tasks, and quick timer CTA
+- To-do list with priority (low/medium/high), due dates, and one-click completion
+- Pomodoro timer with growing animated tree, break modes, and optional task linking
+- Weekly schedule builder with color-coded blocks and per-block focus mode toggle
+- App/site restriction list with per-entry active toggle
 
 ## User preferences
 
@@ -38,7 +51,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- After any OpenAPI spec change, run `pnpm --filter @workspace/api-spec run codegen` before touching routes or frontend hooks
+- After any `lib/*` schema change, run `pnpm run typecheck:libs` before checking artifact packages
+- `daysOfWeek` is stored as JSON string in DB; the schedule route handles serialization/deserialization
 
 ## Pointers
 

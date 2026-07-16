@@ -3,20 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ADHD Focus App API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: tasks
+    description: To-do list tasks
+  - name: sessions
+    description: Focus timer sessions
+  - name: schedule
+    description: Schedule blocks
+  - name: restrictions
+    description: App/site restrictions
+  - name: stats
+    description: Focus statistics
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +33,705 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Tasks ────────────────────────────────────────────────────────────────
+  /tasks:
+    get:
+      operationId: getTasks
+      tags: [tasks]
+      summary: List all tasks
+      parameters:
+        - name: completed
+          in: query
+          schema:
+            type: boolean
+        - name: priority
+          in: query
+          schema:
+            type: string
+            enum: [low, medium, high]
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+      responses:
+        "201":
+          description: Created task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/today:
+    get:
+      operationId: getTodayTasks
+      tags: [tasks]
+      summary: Get tasks due today or overdue
+      responses:
+        "200":
+          description: Today's tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    get:
+      operationId: getTask
+      tags: [tasks]
+      summary: Get a task by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskUpdate"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /tasks/{id}/complete:
+    patch:
+      operationId: toggleTaskComplete
+      tags: [tasks]
+      summary: Toggle task completion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskCompleteToggle"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  # ─── Focus Sessions ───────────────────────────────────────────────────────
+  /sessions:
+    get:
+      operationId: getSessions
+      tags: [sessions]
+      summary: List focus sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FocusSession"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Start a new focus session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FocusSessionInput"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FocusSession"
+
+  /sessions/recent:
+    get:
+      operationId: getRecentSessions
+      tags: [sessions]
+      summary: Get the 10 most recent completed sessions
+      responses:
+        "200":
+          description: Recent sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FocusSession"
+
+  /sessions/{id}:
+    patch:
+      operationId: updateSession
+      tags: [sessions]
+      summary: Update a session (e.g. mark completed)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FocusSessionUpdate"
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FocusSession"
+        "404":
+          description: Not found
+
+  # ─── Schedule ─────────────────────────────────────────────────────────────
+  /schedule:
+    get:
+      operationId: getScheduleBlocks
+      tags: [schedule]
+      summary: List all schedule blocks
+      responses:
+        "200":
+          description: Schedule blocks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScheduleBlock"
+    post:
+      operationId: createScheduleBlock
+      tags: [schedule]
+      summary: Create a schedule block
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleBlockInput"
+      responses:
+        "201":
+          description: Created block
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleBlock"
+
+  /schedule/today:
+    get:
+      operationId: getTodaySchedule
+      tags: [schedule]
+      summary: Get schedule blocks for today
+      responses:
+        "200":
+          description: Today's blocks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScheduleBlock"
+
+  /schedule/{id}:
+    patch:
+      operationId: updateScheduleBlock
+      tags: [schedule]
+      summary: Update a schedule block
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleBlockUpdate"
+      responses:
+        "200":
+          description: Updated block
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleBlock"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteScheduleBlock
+      tags: [schedule]
+      summary: Delete a schedule block
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── App/Site Restrictions ────────────────────────────────────────────────
+  /restrictions:
+    get:
+      operationId: getRestrictions
+      tags: [restrictions]
+      summary: List all app/site restrictions
+      responses:
+        "200":
+          description: Restrictions list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Restriction"
+    post:
+      operationId: createRestriction
+      tags: [restrictions]
+      summary: Create an app/site restriction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestrictionInput"
+      responses:
+        "201":
+          description: Created restriction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Restriction"
+
+  /restrictions/{id}:
+    patch:
+      operationId: updateRestriction
+      tags: [restrictions]
+      summary: Update a restriction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestrictionUpdate"
+      responses:
+        "200":
+          description: Updated restriction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Restriction"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteRestriction
+      tags: [restrictions]
+      summary: Delete a restriction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /restrictions/{id}/toggle:
+    patch:
+      operationId: toggleRestriction
+      tags: [restrictions]
+      summary: Toggle a restriction active/inactive
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestrictionToggle"
+      responses:
+        "200":
+          description: Updated restriction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Restriction"
+
+  # ─── Stats ────────────────────────────────────────────────────────────────
+  /stats/today:
+    get:
+      operationId: getTodayStats
+      tags: [stats]
+      summary: Get today's focus statistics
+      responses:
+        "200":
+          description: Today's stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodayStats"
+
+  /stats/weekly:
+    get:
+      operationId: getWeeklyStats
+      tags: [stats]
+      summary: Get the last 7 days focus statistics
+      responses:
+        "200":
+          description: Weekly stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DayStats"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # ── Task schemas ──────────────────────────────────────────────────────
+    Task:
+      type: object
+      required: [id, title, completed, priority, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        completed:
+          type: boolean
+        priority:
+          type: string
+          enum: [low, medium, high]
+        dueDate:
+          type: ["string", "null"]
+          format: date
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    TaskInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        priority:
+          type: string
+          enum: [low, medium, high]
+          default: medium
+        dueDate:
+          type: string
+          format: date
+
+    TaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: ["string", "null"]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        dueDate:
+          type: ["string", "null"]
+          format: date
+
+    TaskCompleteToggle:
+      type: object
+      required: [completed]
+      properties:
+        completed:
+          type: boolean
+
+    # ── Session schemas ───────────────────────────────────────────────────
+    FocusSession:
+      type: object
+      required: [id, type, durationMinutes, completed, startedAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [focus, short_break, long_break]
+        durationMinutes:
+          type: integer
+        completed:
+          type: boolean
+        taskId:
+          type: ["integer", "null"]
+        taskTitle:
+          type: ["string", "null"]
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+
+    FocusSessionInput:
+      type: object
+      required: [type, durationMinutes]
+      properties:
+        type:
+          type: string
+          enum: [focus, short_break, long_break]
+        durationMinutes:
+          type: integer
+          minimum: 1
+        taskId:
+          type: ["integer", "null"]
+
+    FocusSessionUpdate:
+      type: object
+      properties:
+        completed:
+          type: boolean
+        completedAt:
+          type: string
+          format: date-time
+
+    # ── Schedule schemas ──────────────────────────────────────────────────
+    ScheduleBlock:
+      type: object
+      required: [id, title, startTime, endTime, daysOfWeek, color, focusModeEnabled, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        startTime:
+          type: string
+          description: HH:MM format
+        endTime:
+          type: string
+          description: HH:MM format
+        daysOfWeek:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          description: 0=Sunday, 6=Saturday
+        color:
+          type: string
+        focusModeEnabled:
+          type: boolean
+          description: Whether to activate restrictions during this block
+        createdAt:
+          type: string
+          format: date-time
+
+    ScheduleBlockInput:
+      type: object
+      required: [title, startTime, endTime, daysOfWeek]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        startTime:
+          type: string
+        endTime:
+          type: string
+        daysOfWeek:
+          type: array
+          items:
+            type: integer
+        color:
+          type: string
+          default: "#6366f1"
+        focusModeEnabled:
+          type: boolean
+          default: false
+
+    ScheduleBlockUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        daysOfWeek:
+          type: array
+          items:
+            type: integer
+        color:
+          type: string
+        focusModeEnabled:
+          type: boolean
+
+    # ── Restriction schemas ───────────────────────────────────────────────
+    Restriction:
+      type: object
+      required: [id, name, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        url:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    RestrictionInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        url:
+          type: string
+        isActive:
+          type: boolean
+          default: true
+
+    RestrictionUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    RestrictionToggle:
+      type: object
+      required: [isActive]
+      properties:
+        isActive:
+          type: boolean
+
+    # ── Stats schemas ─────────────────────────────────────────────────────
+    TodayStats:
+      type: object
+      required: [tasksCompleted, tasksTotal, focusMinutes, sessionsCompleted, currentStreak]
+      properties:
+        tasksCompleted:
+          type: integer
+        tasksTotal:
+          type: integer
+        focusMinutes:
+          type: integer
+        sessionsCompleted:
+          type: integer
+        currentStreak:
+          type: integer
+          description: Consecutive days with at least one completed focus session
+
+    DayStats:
+      type: object
+      required: [date, focusMinutes, sessionsCompleted, tasksCompleted]
+      properties:
+        date:
+          type: string
+          format: date
+        focusMinutes:
+          type: integer
+        sessionsCompleted:
+          type: integer
+        tasksCompleted:
+          type: integer
