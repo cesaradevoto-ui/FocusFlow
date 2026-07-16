@@ -28,20 +28,24 @@ An ADHD focus companion app — Pomodoro timers with growing tree animations (Fo
 - `lib/db/src/schema/` — Drizzle table schemas (tasks, focus_sessions, schedule_blocks, restrictions)
 - `artifacts/api-server/src/routes/` — Express route handlers (tasks, sessions, schedule, restrictions, stats)
 - `artifacts/focus-app/src/pages/` — React page components
+- `artifacts/focus-app/src/contexts/timer.tsx` — global timer state provider
 - `artifacts/focus-app/src/index.css` — theme (forest green / amber palette CSS variables)
 
 ## Architecture decisions
 
 - daysOfWeek on schedule blocks stored as JSON string in a text column (Drizzle/Postgres array adds complexity for minimal gain)
-- Timer is fully local (countdown in React state); sessions are persisted on start/complete via API
+- Timer is managed by a global `TimerProvider` context so it survives navigation between pages; localStorage is used as a backup so a page reload can resume a running session
+- Focus duration is user-adjustable from 5–120 minutes in 5-minute increments; short/long break durations stay fixed
+- Completed tasks visually mark as done and stay visible for 5 seconds before animating out and refreshing the task list
+- Sessions are persisted on start/complete via the API
 - Stats endpoints compute on the fly from sessions + tasks — no materialized stats table
 - Focus streak counted by consecutive distinct days with at least one completed focus session
 
 ## Product
 
 - Dashboard with today's stats, streak counter, upcoming tasks, and quick timer CTA
-- To-do list with priority (low/medium/high), due dates, and one-click completion
-- Pomodoro timer with growing animated tree, break modes, and optional task linking
+- To-do list with priority (low/medium/high), due dates, and one-click completion (5-second delayed fade-out)
+- Pomodoro timer with growing animated tree, adjustable focus duration, break modes, and optional task linking
 - Weekly schedule builder with color-coded blocks and per-block focus mode toggle
 - App/site restriction list with per-entry active toggle
 
@@ -54,6 +58,7 @@ _Populate as you build — explicit user instructions worth remembering across s
 - After any OpenAPI spec change, run `pnpm --filter @workspace/api-spec run codegen` before touching routes or frontend hooks
 - After any `lib/*` schema change, run `pnpm run typecheck:libs` before checking artifact packages
 - `daysOfWeek` is stored as JSON string in DB; the schedule route handles serialization/deserialization
+- The timer context uses a ref for `currentSessionId` to avoid stale closures in the interval finish callback
 
 ## Pointers
 

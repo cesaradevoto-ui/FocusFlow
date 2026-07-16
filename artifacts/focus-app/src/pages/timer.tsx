@@ -1,118 +1,56 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { useCreateSession, useUpdateSession, useGetTasks, useGetRecentSessions } from "@workspace/api-client-react";
+import { useEffect } from "react";
+import { useTimer } from "@/contexts/timer";
+import { useGetTasks } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Play, Pause, Square, RefreshCcw, Leaf, TreePine, Droplet, Sprout } from "lucide-react";
+import { Slider } from "@/components/ui/slider";
+import { Play, Pause, Square, Leaf, TreePine, Droplet, Sprout } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
 
-type TimerState = "idle" | "running" | "paused" | "finished";
 type SessionType = "focus" | "short_break" | "long_break";
 
-const DURATIONS = {
-  focus: 25 * 60,
-  short_break: 5 * 60,
-  long_break: 15 * 60,
+const SESSION_LABELS: Record<SessionType, string> = {
+  focus: "Focus",
+  short_break: "Short Break",
+  long_break: "Long Break",
 };
 
+const MIN_FOCUS_MINUTES = 5;
+const MAX_FOCUS_MINUTES = 120;
+
 export default function Timer() {
-  const [location, setLocation] = useLocation();
+  const [location] = useLocation();
   const searchParams = new URLSearchParams(window.location.search);
   const initialTaskId = searchParams.get("taskId") ? parseInt(searchParams.get("taskId")!) : null;
 
-  const [sessionType, setSessionType] = useState<SessionType>("focus");
-  const [timeLeft, setTimeLeft] = useState(DURATIONS.focus);
-  const [timerState, setTimerState] = useState<TimerState>("idle");
-  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(initialTaskId);
-  const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
+  const {
+    timerState,
+    sessionType,
+    timeLeft,
+    durationMap,
+    selectedTaskId,
+    setSessionType,
+    setDuration,
+    setSelectedTaskId,
+    startTimer,
+    pauseTimer,
+    stopTimer,
+  } = useTimer();
 
-  const timerRef = useRef<number | null>(null);
-  const lastTickRef = useRef<number | null>(null);
+  const { data: tasks } = useGetTasks(
+    { completed: false },
+    { query: { queryKey: ["tasks", "active"] } }
+  );
 
-  const createSession = useCreateSession();
-  const updateSession = useUpdateSession();
-  
-  const { data: tasks } = useGetTasks({ completed: false }, { query: { queryKey: ["tasks", "active"] } });
-  const { data: recentSessions } = useGetRecentSessions({ query: { queryKey: ["recent-sessions"] } });
-
-  // Update time when type changes
+  // Set linked task from URL once on mount
   useEffect(() => {
-    if (timerState === "idle") {
-      setTimeLeft(DURATIONS[sessionType]);
+    if (initialTaskId && selectedTaskId !== initialTaskId) {
+      setSelectedTaskId(initialTaskId);
     }
-  }, [sessionType, timerState]);
-
-  // Clean up timer on unmount
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, []);
-
-  const handleStart = () => {
-    if (timerState === "idle") {
-      createSession.mutate(
-        { data: { type: sessionType, durationMinutes: DURATIONS[sessionType] / 60, taskId: selectedTaskId } },
-        {
-          onSuccess: (session) => {
-            setCurrentSessionId(session.id);
-            startTicker();
-          }
-        }
-      );
-    } else if (timerState === "paused") {
-      startTicker();
-    }
-  };
-
-  const startTicker = () => {
-    setTimerState("running");
-    lastTickRef.current = Date.now();
-    
-    timerRef.current = window.setInterval(() => {
-      const now = Date.now();
-      const delta = Math.floor((now - (lastTickRef.current || now)) / 1000);
-      lastTickRef.current = now;
-
-      setTimeLeft(prev => {
-        const next = Math.max(0, prev - delta);
-        if (next === 0) {
-          if (timerRef.current) clearInterval(timerRef.current);
-          handleFinish();
-        }
-        return next;
-      });
-    }, 1000);
-  };
-
-  const handlePause = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    setTimerState("paused");
-  };
-
-  const handleStop = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    setTimerState("idle");
-    setTimeLeft(DURATIONS[sessionType]);
-    setCurrentSessionId(null);
-  };
-
-  const handleFinish = useCallback(() => {
-    setTimerState("finished");
-    if (currentSessionId) {
-      updateSession.mutate({ 
-        id: currentSessionId, 
-        data: { completed: true, completedAt: new Date().toISOString() } 
-      });
-    }
-    // Automatically switch to break after focus, and vice versa
-    if (sessionType === "focus") {
-      setSessionType("short_break");
-    } else {
-      setSessionType("focus");
-    }
-  }, [currentSessionId, sessionType, updateSession]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTaskId]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -120,7 +58,16 @@ export default function Timer() {
     return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
-  const progress = 1 - timeLeft / DURATIONS[sessionType];
+  const durationSeconds = durationMap[sessionType];
+  const progress = durationSeconds > 0 ? 1 - timeLeft / durationSeconds : 0;
+  const currentMinutes = Math.round(timeLeft / 60);
+
+  const handleSetDuration = (value: number) => {
+    const minutes = Math.max(MIN_FOCUS_MINUTES, Math.min(MAX_FOCUS_MINUTES, value));
+    setDuration("focus", minutes * 60);
+  };
+
+  const isBreak = sessionType !== "focus";
 
   return (
     <div className="max-w-3xl mx-auto space-y-12 pb-20">
@@ -133,39 +80,32 @@ export default function Timer() {
         {/* Timer Column */}
         <div className="space-y-8 flex flex-col items-center">
           <div className="bg-muted/50 p-1.5 rounded-xl flex gap-1 w-full max-w-sm">
-            {[
-              { id: "focus", label: "Focus" },
-              { id: "short_break", label: "Short Break" },
-              { id: "long_break", label: "Long Break" },
-            ].map((type) => (
+            {(["focus", "short_break", "long_break"] as SessionType[]).map((type) => (
               <button
-                key={type.id}
-                onClick={() => {
-                  if (timerState === "idle") setSessionType(type.id as SessionType);
-                }}
-                disabled={timerState !== "idle"}
+                key={type}
+                onClick={() => setSessionType(type)}
+                disabled={timerState !== "idle" && timerState !== "finished"}
                 className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
-                  sessionType === type.id 
-                    ? "bg-background shadow-sm text-foreground" 
+                  sessionType === type
+                    ? "bg-background shadow-sm text-foreground"
                     : "text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:hover:text-muted-foreground"
                 }`}
               >
-                {type.label}
+                {SESSION_LABELS[type]}
               </button>
             ))}
           </div>
 
           <div className="relative flex items-center justify-center">
-            {/* Pulsing rings when active */}
             {timerState === "running" && (
-              <motion.div 
+              <motion.div
                 initial={{ scale: 0.8, opacity: 0 }}
                 animate={{ scale: 1.2, opacity: [0, 0.2, 0] }}
                 transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                 className="absolute inset-0 bg-primary rounded-full pointer-events-none"
               />
             )}
-            
+
             <div className="w-64 h-64 md:w-80 md:h-80 rounded-full border-[10px] border-muted/50 flex items-center justify-center relative bg-card shadow-sm z-10">
               <svg className="absolute inset-0 w-full h-full transform -rotate-90 pointer-events-none">
                 <circle
@@ -193,31 +133,72 @@ export default function Timer() {
 
           <div className="flex items-center gap-4">
             {timerState === "idle" || timerState === "finished" ? (
-              <Button onClick={handleStart} size="lg" className="w-40 rounded-full h-14 text-lg gap-2 shadow-md">
+              <Button onClick={startTimer} size="lg" className="w-40 rounded-full h-14 text-lg gap-2 shadow-md">
                 <Play className="h-5 w-5" /> Start
               </Button>
             ) : (
               <>
-                <Button onClick={timerState === "running" ? handlePause : handleStart} size="lg" className="w-40 rounded-full h-14 text-lg gap-2 shadow-md">
-                  {timerState === "running" ? <><Pause className="h-5 w-5" /> Pause</> : <><Play className="h-5 w-5" /> Resume</>}
+                <Button
+                  onClick={timerState === "running" ? pauseTimer : startTimer}
+                  size="lg"
+                  className="w-40 rounded-full h-14 text-lg gap-2 shadow-md"
+                >
+                  {timerState === "running" ? (
+                    <>
+                      <Pause className="h-5 w-5" /> Pause
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-5 w-5" /> Resume
+                    </>
+                  )}
                 </Button>
-                <Button onClick={handleStop} variant="outline" size="icon" className="rounded-full h-14 w-14 shadow-sm border-border/50">
+                <Button
+                  onClick={stopTimer}
+                  variant="outline"
+                  size="icon"
+                  className="rounded-full h-14 w-14 shadow-sm border-border/50"
+                >
                   <Square className="h-5 w-5" />
                 </Button>
               </>
             )}
           </div>
 
-          {sessionType === "focus" && timerState === "idle" && (
-            <div className="w-full max-w-sm">
-              <Select value={selectedTaskId?.toString() || "none"} onValueChange={v => setSelectedTaskId(v === "none" ? null : parseInt(v))}>
+          {sessionType === "focus" && (timerState === "idle" || timerState === "finished") && (
+            <div className="w-full max-w-sm space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium">Focus duration</span>
+                  <span className="text-muted-foreground">{durationMap.focus / 60} minutes</span>
+                </div>
+                <Slider
+                  value={[durationMap.focus / 60]}
+                  onValueChange={(value) => handleSetDuration(value[0])}
+                  min={MIN_FOCUS_MINUTES}
+                  max={MAX_FOCUS_MINUTES}
+                  step={5}
+                  className="w-full"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{MIN_FOCUS_MINUTES} min</span>
+                  <span>{MAX_FOCUS_MINUTES} min</span>
+                </div>
+              </div>
+
+              <Select
+                value={selectedTaskId?.toString() || "none"}
+                onValueChange={(v) => setSelectedTaskId(v === "none" ? null : parseInt(v))}
+              >
                 <SelectTrigger className="w-full bg-card/50">
                   <SelectValue placeholder="Link to a task (optional)" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">No task</SelectItem>
-                  {tasks?.map(t => (
-                    <SelectItem key={t.id} value={t.id.toString()}>{t.title}</SelectItem>
+                  {tasks?.map((t) => (
+                    <SelectItem key={t.id} value={t.id.toString()}>
+                      {t.title}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -230,7 +211,7 @@ export default function Timer() {
           <div className="absolute top-8 left-8 right-8 text-center text-sm text-muted-foreground font-medium">
             {sessionType === "focus" ? "Your plant is growing" : "Resting state"}
           </div>
-          
+
           <AnimatePresence mode="wait">
             {sessionType === "focus" ? (
               <motion.div
@@ -241,24 +222,24 @@ export default function Timer() {
                 className="relative flex flex-col items-center justify-end h-64"
               >
                 {/* Seedling (start) */}
-                <motion.div 
-                  animate={{ opacity: progress < 0.3 ? 1 : 0 }} 
+                <motion.div
+                  animate={{ opacity: progress < 0.3 ? 1 : 0 }}
                   className="absolute bottom-0 text-primary/80"
                 >
                   <Sprout className="h-24 w-24" strokeWidth={1.5} />
                 </motion.div>
-                
+
                 {/* Small Plant (mid) */}
-                <motion.div 
-                  animate={{ opacity: progress >= 0.3 && progress < 0.7 ? 1 : 0 }} 
+                <motion.div
+                  animate={{ opacity: progress >= 0.3 && progress < 0.7 ? 1 : 0 }}
                   className="absolute bottom-0 text-primary"
                 >
                   <Leaf className="h-40 w-40" strokeWidth={1.5} />
                 </motion.div>
 
                 {/* Tree (end) */}
-                <motion.div 
-                  animate={{ opacity: progress >= 0.7 ? 1 : 0 }} 
+                <motion.div
+                  animate={{ opacity: progress >= 0.7 ? 1 : 0 }}
                   className="absolute bottom-0 text-primary"
                 >
                   <TreePine className="h-56 w-56" strokeWidth={1.5} />

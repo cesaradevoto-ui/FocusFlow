@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useGetTasks, useCreateTask, useUpdateTask, useDeleteTask, useToggleTaskComplete } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,55 +13,116 @@ import { CalendarIcon, Plus, MoreVertical, Trash2, Edit2, AlertCircle, CheckSqua
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+const HIDE_DELAY_MS = 5000;
+
 export default function Tasks() {
   const [filter, setFilter] = useState<"all" | "active" | "completed">("active");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTask, setNewTask] = useState({ title: "", description: "", priority: "medium", dueDate: undefined as Date | undefined });
+  const [justCompletedIds, setJustCompletedIds] = useState<Set<number>>(new Set());
+  const hideTimersRef = useRef<Record<number, number>>({});
 
   const queryClient = useQueryClient();
   const { data: tasks, isLoading } = useGetTasks({ completed: filter === "completed" ? true : filter === "active" ? false : undefined }, { query: { queryKey: ["tasks", filter] } });
-  
+
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
   const toggleTask = useToggleTaskComplete();
 
+  const clearHideTimer = (id: number) => {
+    if (hideTimersRef.current[id]) {
+      window.clearTimeout(hideTimersRef.current[id]);
+      delete hideTimersRef.current[id];
+    }
+  };
+
+  const invalidateTaskQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ["tasks"] });
+    queryClient.invalidateQueries({ queryKey: ["today-tasks"] });
+    queryClient.invalidateQueries({ queryKey: ["today-stats"] });
+  };
+
+  const scheduleHide = (id: number) => {
+    clearHideTimer(id);
+    hideTimersRef.current[id] = window.setTimeout(() => {
+      invalidateTaskQueries();
+      setJustCompletedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      delete hideTimersRef.current[id];
+    }, HIDE_DELAY_MS);
+  };
+
   const handleToggle = (id: number, completed: boolean) => {
+    const nextCompleted = !completed;
     toggleTask.mutate(
-      { id, data: { completed: !completed } },
-      { onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }) }
+      { id, data: { completed: nextCompleted } },
+      {
+        onSuccess: () => {
+          if (nextCompleted) {
+            setJustCompletedIds((prev) => new Set(prev).add(id));
+            scheduleHide(id);
+          } else {
+            clearHideTimer(id);
+            setJustCompletedIds((prev) => {
+              const next = new Set(prev);
+              next.delete(id);
+              return next;
+            });
+            invalidateTaskQueries();
+          }
+        }
+      }
     );
   };
 
   const handleDelete = (id: number) => {
+    clearHideTimer(id);
     deleteTask.mutate(
       { id },
-      { onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tasks"] }) }
+      { onSuccess: () => invalidateTaskQueries() }
     );
   };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTask.title.trim()) return;
-    
+
     createTask.mutate(
-      { 
-        data: { 
-          title: newTask.title, 
-          description: newTask.description || undefined, 
-          priority: newTask.priority as "low" | "medium" | "high", 
-          dueDate: newTask.dueDate ? newTask.dueDate.toISOString() : undefined 
-        } 
+      {
+        data: {
+          title: newTask.title,
+          description: newTask.description || undefined,
+          priority: newTask.priority as "low" | "medium" | "high",
+          dueDate: newTask.dueDate ? newTask.dueDate.toISOString() : undefined
+        }
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["tasks"] });
+          invalidateTaskQueries();
           setIsCreateOpen(false);
           setNewTask({ title: "", description: "", priority: "medium", dueDate: undefined });
         }
       }
     );
   };
+
+  // Clean up pending timers on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(hideTimersRef.current).forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
+  const displayTasks = useMemo(() => {
+    return (tasks || []).map((task) => ({
+      ...task,
+      completed: task.completed || justCompletedIds.has(task.id),
+    }));
+  }, [tasks, justCompletedIds]);
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -83,8 +144,8 @@ export default function Tasks() {
             <form onSubmit={handleCreate} className="space-y-4 pt-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">Title</label>
-                <Input 
-                  value={newTask.title} 
+                <Input
+                  value={newTask.title}
                   onChange={e => setNewTask({...newTask, title: e.target.value})}
                   placeholder="What needs doing?"
                   autoFocus
@@ -92,8 +153,8 @@ export default function Tasks() {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Description <span className="text-muted-foreground font-normal">(optional)</span></label>
-                <Input 
-                  value={newTask.description} 
+                <Input
+                  value={newTask.description}
                   onChange={e => setNewTask({...newTask, description: e.target.value})}
                   placeholder="Any extra details..."
                 />
@@ -143,20 +204,20 @@ export default function Tasks() {
       </div>
 
       <div className="flex gap-2 p-1 bg-muted/50 rounded-lg w-fit">
-        <button 
-          onClick={() => setFilter("all")} 
+        <button
+          onClick={() => setFilter("all")}
           className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${filter === "all" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
         >
           All
         </button>
-        <button 
-          onClick={() => setFilter("active")} 
+        <button
+          onClick={() => setFilter("active")}
           className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${filter === "active" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
         >
           Active
         </button>
-        <button 
-          onClick={() => setFilter("completed")} 
+        <button
+          onClick={() => setFilter("completed")}
           className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${filter === "completed" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
         >
           Completed
@@ -168,24 +229,24 @@ export default function Tasks() {
           Array(4).fill(0).map((_, i) => (
             <div key={i} className="h-20 bg-muted/30 rounded-xl animate-pulse" />
           ))
-        ) : tasks && tasks.length > 0 ? (
+        ) : displayTasks && displayTasks.length > 0 ? (
           <AnimatePresence mode="popLayout">
-            {tasks.map(task => (
+            {displayTasks.map(task => (
               <motion.div
                 layout
                 initial={{ opacity: 0, y: 10, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
+                exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.25 } }}
                 key={task.id}
                 className={`p-4 rounded-xl border transition-all duration-300 ${
-                  task.completed 
-                    ? "bg-muted/30 border-transparent opacity-60 grayscale-[0.5]" 
+                  task.completed
+                    ? "bg-muted/30 border-transparent opacity-60 grayscale-[0.5]"
                     : "bg-card border-border/50 shadow-sm hover:shadow-md"
                 }`}
               >
                 <div className="flex items-start gap-4">
-                  <Checkbox 
-                    checked={task.completed} 
+                  <Checkbox
+                    checked={task.completed}
                     onCheckedChange={() => handleToggle(task.id, task.completed)}
                     className="mt-1 h-5 w-5 border-muted-foreground/30 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                   />
