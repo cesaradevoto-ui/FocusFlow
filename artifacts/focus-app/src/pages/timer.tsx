@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { Play, Pause, Square, Leaf, TreePine, Droplet, Sprout } from "lucide-react";
+import { Play, Pause, Square, Leaf, TreePine, Droplet, Sprout, Music, Music2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "wouter";
+import { useAmbientMusic } from "@/hooks/useAmbientMusic";
 
 type SessionType = "focus" | "short_break" | "long_break";
 
@@ -43,6 +44,7 @@ export default function Timer() {
     { completed: false },
     { query: { queryKey: ["tasks", "active"] } }
   );
+  const { isPlaying: musicPlaying, isReady: musicReady, toggle: toggleMusic } = useAmbientMusic();
 
   // Set linked task from URL once on mount
   useEffect(() => {
@@ -164,6 +166,20 @@ export default function Timer() {
               </>
             )}
           </div>
+
+          {timerState !== "idle" && timerState !== "finished" && (
+            <Button
+              onClick={toggleMusic}
+              variant={musicPlaying ? "default" : "outline"}
+              size="lg"
+              className="rounded-full h-12 px-6 gap-2 shadow-sm"
+              disabled={!musicReady}
+              title={musicReady ? "Toggle soft relaxing music" : "Music loading..."}
+            >
+              {musicPlaying ? <Music2 className="h-5 w-5" /> : <Music className="h-5 w-5" />}
+              {musicPlaying ? "Music on" : "Soft music"}
+            </Button>
+          )}
 
           {sessionType === "focus" && (timerState === "idle" || timerState === "finished") && (
             <div className="w-full max-w-sm space-y-4">

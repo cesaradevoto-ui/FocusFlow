@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "T_A2VpJW44-MZkASeWflT"
+uri = "file://attached_assets/generated_audio/music_focus_ambient_loop.mp3"
+type = "audio"
+title = "focus_ambient_loop"

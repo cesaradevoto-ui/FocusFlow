@@ -45,7 +45,7 @@ An ADHD focus companion app — Pomodoro timers with growing tree animations (Fo
 
 - Dashboard with today's stats, streak counter, upcoming tasks, and quick timer CTA
 - To-do list with priority (low/medium/high), due dates, and one-click completion (5-second delayed fade-out)
-- Pomodoro timer with growing animated tree, adjustable focus duration, break modes, and optional task linking
+- Pomodoro timer with growing animated tree, adjustable focus duration, break modes, optional task linking, and a soft ambient music toggle during focus/break sessions
 - Weekly schedule builder with color-coded blocks and per-block focus mode toggle
 - App/site restriction list with per-entry active toggle
 
