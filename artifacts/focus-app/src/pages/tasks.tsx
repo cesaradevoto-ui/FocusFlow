@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo } from "react";
 import { useGetTasks, useCreateTask, useUpdateTask, useDeleteTask, useToggleTaskComplete } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,29 +13,18 @@ import { CalendarIcon, Plus, MoreVertical, Trash2, Edit2, AlertCircle, CheckSqua
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const HIDE_DELAY_MS = 5000;
-
 export default function Tasks() {
   const [filter, setFilter] = useState<"all" | "active" | "completed">("active");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTask, setNewTask] = useState({ title: "", description: "", priority: "medium", dueDate: undefined as Date | undefined });
-  const [justCompletedIds, setJustCompletedIds] = useState<Set<number>>(new Set());
-  const hideTimersRef = useRef<Record<number, number>>({});
 
   const queryClient = useQueryClient();
-  const { data: tasks, isLoading } = useGetTasks({ completed: filter === "completed" ? true : filter === "active" ? false : undefined }, { query: { queryKey: ["tasks", filter] } });
+  const { data: tasks, isLoading } = useGetTasks(undefined, { query: { queryKey: ["tasks"] } });
 
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
   const toggleTask = useToggleTaskComplete();
-
-  const clearHideTimer = (id: number) => {
-    if (hideTimersRef.current[id]) {
-      window.clearTimeout(hideTimersRef.current[id]);
-      delete hideTimersRef.current[id];
-    }
-  };
 
   const invalidateTaskQueries = () => {
     queryClient.invalidateQueries({ queryKey: ["tasks"] });
@@ -43,44 +32,14 @@ export default function Tasks() {
     queryClient.invalidateQueries({ queryKey: ["today-stats"] });
   };
 
-  const scheduleHide = (id: number) => {
-    clearHideTimer(id);
-    hideTimersRef.current[id] = window.setTimeout(() => {
-      invalidateTaskQueries();
-      setJustCompletedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
-      });
-      delete hideTimersRef.current[id];
-    }, HIDE_DELAY_MS);
-  };
-
   const handleToggle = (id: number, completed: boolean) => {
-    const nextCompleted = !completed;
     toggleTask.mutate(
-      { id, data: { completed: nextCompleted } },
-      {
-        onSuccess: () => {
-          if (nextCompleted) {
-            setJustCompletedIds((prev) => new Set(prev).add(id));
-            scheduleHide(id);
-          } else {
-            clearHideTimer(id);
-            setJustCompletedIds((prev) => {
-              const next = new Set(prev);
-              next.delete(id);
-              return next;
-            });
-            invalidateTaskQueries();
-          }
-        }
-      }
+      { id, data: { completed: !completed } },
+      { onSuccess: () => invalidateTaskQueries() }
     );
   };
 
   const handleDelete = (id: number) => {
-    clearHideTimer(id);
     deleteTask.mutate(
       { id },
       { onSuccess: () => invalidateTaskQueries() }
@@ -110,19 +69,12 @@ export default function Tasks() {
     );
   };
 
-  // Clean up pending timers on unmount
-  useEffect(() => {
-    return () => {
-      Object.values(hideTimersRef.current).forEach((t) => window.clearTimeout(t));
-    };
-  }, []);
-
-  const displayTasks = useMemo(() => {
-    return (tasks || []).map((task) => ({
-      ...task,
-      completed: task.completed || justCompletedIds.has(task.id),
-    }));
-  }, [tasks, justCompletedIds]);
+  const filteredTasks = useMemo(() => {
+    const all = tasks || [];
+    if (filter === "active") return all.filter((t) => !t.completed);
+    if (filter === "completed") return all.filter((t) => t.completed);
+    return all;
+  }, [tasks, filter]);
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -229,9 +181,9 @@ export default function Tasks() {
           Array(4).fill(0).map((_, i) => (
             <div key={i} className="h-20 bg-muted/30 rounded-xl animate-pulse" />
           ))
-        ) : displayTasks && displayTasks.length > 0 ? (
+        ) : filteredTasks.length > 0 ? (
           <AnimatePresence mode="popLayout">
-            {displayTasks.map(task => (
+            {filteredTasks.map(task => (
               <motion.div
                 layout
                 initial={{ opacity: 0, y: 10, scale: 0.98 }}
@@ -293,8 +245,20 @@ export default function Tasks() {
         ) : (
           <div className="text-center py-20 px-4 border-2 border-dashed border-border/50 rounded-2xl text-muted-foreground">
             <CheckSquare className="mx-auto h-10 w-10 mb-4 opacity-20" />
-            <p className="font-medium text-foreground">No tasks found</p>
-            <p className="text-sm mt-1 mb-4">Your list is clear and peaceful.</p>
+            <p className="font-medium text-foreground">
+              {filter === "completed"
+                ? "No completed tasks yet"
+                : filter === "active"
+                ? "No active tasks"
+                : "No tasks found"}
+            </p>
+            <p className="text-sm mt-1 mb-4">
+              {filter === "completed"
+                ? "Finish a task and it will show up here."
+                : filter === "active"
+                ? "Your list is clear and peaceful."
+                : "Add a task to get started."}
+            </p>
             <Button variant="outline" onClick={() => setIsCreateOpen(true)}>Add a task</Button>
           </div>
         )}
