@@ -14,20 +14,24 @@ const NAV_ITEMS = [
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
 
-  const NavLinks = () => (
-    <div className="flex flex-col gap-2">
+  const NavLinks = ({ inSidebar = false }: { inSidebar?: boolean }) => (
+    <div className="flex flex-col gap-1">
       {NAV_ITEMS.map((item) => {
         const isActive = location === item.href;
         return (
           <Link key={item.href} href={item.href}>
             <div
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 cursor-pointer ${
-                isActive 
-                  ? "bg-primary text-primary-foreground font-medium shadow-sm" 
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                inSidebar
+                  ? isActive
+                    ? "bg-sidebar-primary text-sidebar-primary-foreground font-semibold shadow-sm"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                  : isActive
+                    ? "bg-primary text-primary-foreground font-medium shadow-sm"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
-              <item.icon className={`h-5 w-5 ${isActive ? "text-primary-foreground" : "text-muted-foreground"}`} />
+              <item.icon className="h-5 w-5 shrink-0" />
               {item.name}
             </div>
           </Link>
@@ -39,15 +43,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-[100dvh] w-full flex bg-background">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 flex-col border-r border-border/50 bg-card px-4 py-6">
+      <aside className="hidden md:flex w-64 flex-col border-r border-sidebar-border bg-sidebar px-4 py-6">
         <div className="flex items-center gap-3 px-2 mb-10">
-          <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
+          <div className="h-8 w-8 rounded-lg bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground">
             <Timer className="h-5 w-5" />
           </div>
-          <span className="font-semibold text-lg tracking-tight">FocusFlow</span>
+          <span className="font-semibold text-lg tracking-tight text-sidebar-foreground">FocusFlow</span>
         </div>
         <nav className="flex-1">
-          <NavLinks />
+          <NavLinks inSidebar />
         </nav>
       </aside>
 

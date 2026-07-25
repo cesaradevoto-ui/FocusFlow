@@ -67,65 +67,73 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* LIGHT MODE */
+/* LIGHT MODE — Deep Twilight / Amethyst / Tropical Mint palette */
 :root {
-  --button-outline: rgba(0, 0, 0, 0.1);
-  --badge-outline: rgba(0, 0, 0, 0.05);
+  --button-outline: rgba(15, 8, 75, 0.12);
+  --badge-outline: rgba(15, 8, 75, 0.06);
   --opaque-button-border-intensity: -8;
-  --elevate-1: rgba(0, 0, 0, 0.03);
-  --elevate-2: rgba(0, 0, 0, 0.08);
+  --elevate-1: rgba(15, 8, 75, 0.03);
+  --elevate-2: rgba(15, 8, 75, 0.07);
 
-  /* Forest Theme */
-  --background: 45 29% 97%;
-  --foreground: 160 20% 15%;
-  --border: 150 10% 85%;
+  /* Palette:
+     #0F084B Deep Twilight  → 246 81% 16%
+     #995FA3 Amethyst       → 291 27% 51%
+     #56E39F Tropical Mint  → 151 72% 61%
+     #E8E1EF Lavender       → 270 28% 91%
+     #C9D6EA Pale Sky       → 216 44% 85%
+  */
+
+  --background: 270 35% 97%;          /* near-white lavender tint */
+  --foreground: 246 81% 16%;          /* Deep Twilight */
+  --border: 270 20% 84%;
   --card: 0 0% 100%;
-  --card-foreground: 160 20% 15%;
-  --card-border: 150 10% 85%;
+  --card-foreground: 246 81% 16%;
+  --card-border: 270 22% 87%;
   --popover: 0 0% 100%;
-  --popover-foreground: 160 20% 15%;
-  --popover-border: 150 10% 85%;
-  --primary: 153 35% 30%;
-  --primary-foreground: 45 29% 97%;
-  --secondary: 35 90% 45%;
-  --secondary-foreground: 160 20% 15%;
-  --muted: 150 10% 90%;
-  --muted-foreground: 160 10% 40%;
-  --accent: 35 90% 45%;
-  --accent-foreground: 160 20% 15%;
-  --destructive: 0 70% 50%;
-  --destructive-foreground: 45 29% 97%;
-  --input: 150 10% 85%;
-  --ring: 153 35% 30%;
+  --popover-foreground: 246 81% 16%;
+  --popover-border: 270 22% 87%;
+  --primary: 291 27% 51%;             /* Amethyst */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 216 44% 85%;           /* Pale Sky */
+  --secondary-foreground: 246 81% 16%;
+  --muted: 270 28% 91%;               /* Lavender */
+  --muted-foreground: 246 40% 45%;
+  --accent: 151 72% 61%;              /* Tropical Mint */
+  --accent-foreground: 246 81% 16%;
+  --destructive: 0 70% 52%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 270 22% 84%;
+  --ring: 291 27% 51%;
 
-  --sidebar: 45 29% 97%;
-  --sidebar-foreground: 160 20% 15%;
-  --sidebar-border: 150 10% 85%;
-  --sidebar-primary: 153 35% 30%;
-  --sidebar-primary-foreground: 45 29% 97%;
-  --sidebar-accent: 150 10% 90%;
-  --sidebar-accent-foreground: 160 20% 15%;
-  --sidebar-ring: 153 35% 30%;
+  /* Sidebar uses Deep Twilight — dark, rich navy */
+  --sidebar: 246 81% 16%;             /* Deep Twilight */
+  --sidebar-foreground: 270 28% 91%; /* Lavender */
+  --sidebar-border: 246 60% 22%;
+  --sidebar-primary: 151 72% 61%;    /* Tropical Mint — active nav item */
+  --sidebar-primary-foreground: 246 81% 16%;
+  --sidebar-accent: 246 70% 23%;     /* slightly lighter navy for hover */
+  --sidebar-accent-foreground: 270 28% 91%;
+  --sidebar-ring: 151 72% 61%;
 
-  --chart-1: 153 35% 30%;
-  --chart-2: 35 90% 45%;
-  --chart-3: 160 20% 15%;
-  --chart-4: 150 10% 60%;
-  --chart-5: 45 29% 90%;
+  --chart-1: 291 27% 51%;            /* Amethyst */
+  --chart-2: 151 72% 61%;            /* Tropical Mint */
+  --chart-3: 246 81% 16%;            /* Deep Twilight */
+  --chart-4: 216 44% 65%;            /* Pale Sky (deeper) */
+  --chart-5: 270 28% 75%;            /* Lavender (deeper) */
 
   --app-font-sans: 'Outfit', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
   --radius: 0.75rem;
 
-  --shadow-2xs: 0px 2px 0px 0px rgba(0, 0, 0, 0.02);
-  --shadow-xs: 0px 2px 0px 0px rgba(0, 0, 0, 0.04);
-  --shadow-sm: 0px 2px 0px 0px rgba(0, 0, 0, 0.02), 0px 1px 2px -1px rgba(0, 0, 0, 0.04);
-  --shadow: 0px 2px 0px 0px rgba(0, 0, 0, 0.02), 0px 1px 2px -1px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0px 2px 0px 0px rgba(0, 0, 0, 0.02), 0px 2px 4px -1px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0px 2px 0px 0px rgba(0, 0, 0, 0.02), 0px 4px 6px -1px rgba(0, 0, 0, 0.04);
-  --shadow-xl: 0px 2px 0px 0px rgba(0, 0, 0, 0.02), 0px 8px 10px -1px rgba(0, 0, 0, 0.04);
-  --shadow-2xl: 0px 2px 0px 0px rgba(0, 0, 0, 0.02);
+  --shadow-2xs: 0px 2px 0px 0px rgba(15, 8, 75, 0.04);
+  --shadow-xs: 0px 2px 0px 0px rgba(15, 8, 75, 0.06);
+  --shadow-sm: 0px 2px 0px 0px rgba(15, 8, 75, 0.04), 0px 1px 2px -1px rgba(15, 8, 75, 0.06);
+  --shadow: 0px 2px 0px 0px rgba(15, 8, 75, 0.04), 0px 1px 2px -1px rgba(15, 8, 75, 0.06);
+  --shadow-md: 0px 2px 0px 0px rgba(15, 8, 75, 0.04), 0px 2px 4px -1px rgba(15, 8, 75, 0.08);
+  --shadow-lg: 0px 2px 0px 0px rgba(15, 8, 75, 0.04), 0px 4px 6px -1px rgba(15, 8, 75, 0.10);
+  --shadow-xl: 0px 2px 0px 0px rgba(15, 8, 75, 0.04), 0px 8px 10px -1px rgba(15, 8, 75, 0.12);
+  --shadow-2xl: 0px 2px 0px 0px rgba(15, 8, 75, 0.08);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
@@ -146,51 +154,52 @@
   --elevate-1: rgba(255, 255, 255, 0.04);
   --elevate-2: rgba(255, 255, 255, 0.09);
 
-  --background: 160 20% 12%;
-  --foreground: 45 29% 97%;
-  --border: 160 20% 25%;
-  --card: 160 20% 15%;
-  --card-foreground: 45 29% 97%;
-  --card-border: 160 20% 25%;
-  --popover: 160 20% 15%;
-  --popover-foreground: 45 29% 97%;
-  --popover-border: 160 20% 25%;
-  --primary: 153 30% 45%;
-  --primary-foreground: 160 20% 12%;
-  --secondary: 35 80% 50%;
-  --secondary-foreground: 160 20% 12%;
-  --muted: 160 20% 20%;
-  --muted-foreground: 160 10% 65%;
-  --accent: 35 80% 50%;
-  --accent-foreground: 160 20% 12%;
-  --destructive: 0 70% 50%;
-  --destructive-foreground: 45 29% 97%;
-  --input: 160 20% 25%;
-  --ring: 153 30% 45%;
+  /* Dark mode: deeper twilight base, mint accents */
+  --background: 246 81% 10%;          /* Very deep twilight */
+  --foreground: 270 28% 93%;
+  --border: 246 50% 22%;
+  --card: 246 70% 14%;
+  --card-foreground: 270 28% 93%;
+  --card-border: 246 50% 22%;
+  --popover: 246 70% 14%;
+  --popover-foreground: 270 28% 93%;
+  --popover-border: 246 50% 22%;
+  --primary: 291 35% 65%;             /* Lighter amethyst */
+  --primary-foreground: 246 81% 10%;
+  --secondary: 216 44% 35%;
+  --secondary-foreground: 270 28% 93%;
+  --muted: 246 60% 20%;
+  --muted-foreground: 270 20% 65%;
+  --accent: 151 72% 55%;              /* Tropical Mint (slightly muted) */
+  --accent-foreground: 246 81% 10%;
+  --destructive: 0 70% 55%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 246 50% 22%;
+  --ring: 151 72% 55%;
 
-  --sidebar: 160 20% 12%;
-  --sidebar-foreground: 45 29% 97%;
-  --sidebar-border: 160 20% 25%;
-  --sidebar-primary: 153 30% 45%;
-  --sidebar-primary-foreground: 160 20% 12%;
-  --sidebar-accent: 160 20% 20%;
-  --sidebar-accent-foreground: 45 29% 97%;
-  --sidebar-ring: 153 30% 45%;
+  --sidebar: 246 81% 8%;
+  --sidebar-foreground: 270 28% 91%;
+  --sidebar-border: 246 60% 18%;
+  --sidebar-primary: 151 72% 55%;
+  --sidebar-primary-foreground: 246 81% 10%;
+  --sidebar-accent: 246 70% 16%;
+  --sidebar-accent-foreground: 270 28% 91%;
+  --sidebar-ring: 151 72% 55%;
 
-  --chart-1: 153 30% 45%;
-  --chart-2: 35 80% 50%;
-  --chart-3: 45 29% 97%;
-  --chart-4: 160 10% 65%;
-  --chart-5: 160 20% 20%;
+  --chart-1: 291 35% 65%;
+  --chart-2: 151 72% 55%;
+  --chart-3: 270 28% 93%;
+  --chart-4: 216 44% 65%;
+  --chart-5: 246 60% 30%;
 
-  --shadow-2xs: 0px 2px 0px 0px rgba(0, 0, 0, 0.2);
-  --shadow-xs: 0px 2px 0px 0px rgba(0, 0, 0, 0.2);
-  --shadow-sm: 0px 2px 0px 0px rgba(0, 0, 0, 0.2), 0px 1px 2px -1px rgba(0, 0, 0, 0.2);
-  --shadow: 0px 2px 0px 0px rgba(0, 0, 0, 0.2), 0px 1px 2px -1px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0px 2px 0px 0px rgba(0, 0, 0, 0.2), 0px 2px 4px -1px rgba(0, 0, 0, 0.2);
-  --shadow-lg: 0px 2px 0px 0px rgba(0, 0, 0, 0.2), 0px 4px 6px -1px rgba(0, 0, 0, 0.2);
-  --shadow-xl: 0px 2px 0px 0px rgba(0, 0, 0, 0.2), 0px 8px 10px -1px rgba(0, 0, 0, 0.2);
-  --shadow-2xl: 0px 2px 0px 0px rgba(0, 0, 0, 0.2);
+  --shadow-2xs: 0px 2px 0px 0px rgba(0, 0, 0, 0.3);
+  --shadow-xs: 0px 2px 0px 0px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0px 2px 0px 0px rgba(0, 0, 0, 0.3), 0px 1px 2px -1px rgba(0, 0, 0, 0.3);
+  --shadow: 0px 2px 0px 0px rgba(0, 0, 0, 0.3), 0px 1px 2px -1px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0px 2px 0px 0px rgba(0, 0, 0, 0.3), 0px 2px 4px -1px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0px 2px 0px 0px rgba(0, 0, 0, 0.3), 0px 4px 6px -1px rgba(0, 0, 0, 0.3);
+  --shadow-xl: 0px 2px 0px 0px rgba(0, 0, 0, 0.3), 0px 8px 10px -1px rgba(0, 0, 0, 0.3);
+  --shadow-2xl: 0px 2px 0px 0px rgba(0, 0, 0, 0.3);
 }
 
 @layer base {
