@@ -17,6 +17,7 @@ export default function Tasks() {
   const [filter, setFilter] = useState<"all" | "active" | "completed">("active");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTask, setNewTask] = useState({ title: "", description: "", priority: "medium", dueDate: undefined as Date | undefined });
+  const [editingTask, setEditingTask] = useState<{ id: number; title: string; description: string; priority: "low" | "medium" | "high"; dueDate: Date | undefined } | null>(null);
 
   const queryClient = useQueryClient();
   const { data: tasks, isLoading } = useGetTasks(undefined, { query: { queryKey: ["tasks"] } });
@@ -64,6 +65,29 @@ export default function Tasks() {
           invalidateTaskQueries();
           setIsCreateOpen(false);
           setNewTask({ title: "", description: "", priority: "medium", dueDate: undefined });
+        }
+      }
+    );
+  };
+
+  const handleUpdate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTask || !editingTask.title.trim()) return;
+
+    updateTask.mutate(
+      {
+        id: editingTask.id,
+        data: {
+          title: editingTask.title,
+          description: editingTask.description || undefined,
+          priority: editingTask.priority,
+          dueDate: editingTask.dueDate ? editingTask.dueDate.toISOString() : undefined
+        }
+      },
+      {
+        onSuccess: () => {
+          invalidateTaskQueries();
+          setEditingTask(null);
         }
       }
     );
@@ -153,6 +177,74 @@ export default function Tasks() {
             </form>
           </DialogContent>
         </Dialog>
+
+        <Dialog open={editingTask !== null} onOpenChange={(open) => { if (!open) setEditingTask(null); }}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Edit Task</DialogTitle>
+            </DialogHeader>
+            {editingTask && (
+              <form onSubmit={handleUpdate} className="space-y-4 pt-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Title</label>
+                  <Input
+                    value={editingTask.title}
+                    onChange={e => setEditingTask({...editingTask, title: e.target.value})}
+                    placeholder="What needs doing?"
+                    autoFocus
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Description <span className="text-muted-foreground font-normal">(optional)</span></label>
+                  <Input
+                    value={editingTask.description}
+                    onChange={e => setEditingTask({...editingTask, description: e.target.value})}
+                    placeholder="Any extra details..."
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Priority</label>
+                    <Select value={editingTask.priority} onValueChange={(v) => setEditingTask({...editingTask, priority: v as "low" | "medium" | "high"})}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Due Date</label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" className="w-full justify-start text-left font-normal">
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {editingTask.dueDate ? format(editingTask.dueDate, "PPP") : <span>Pick a date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar
+                          mode="single"
+                          selected={editingTask.dueDate}
+                          onSelect={(date) => setEditingTask({...editingTask, dueDate: date})}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+                <div className="pt-4 flex justify-end">
+                  <Button type="submit" disabled={!editingTask.title.trim() || updateTask.isPending}>
+                    {updateTask.isPending ? "Saving..." : "Save Changes"}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="flex gap-2 p-1 bg-muted/50 rounded-lg w-fit">
@@ -233,6 +325,15 @@ export default function Tasks() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => setEditingTask({
+                        id: task.id,
+                        title: task.title,
+                        description: task.description ?? "",
+                        priority: task.priority,
+                        dueDate: task.dueDate ? new Date(task.dueDate) : undefined
+                      })}>
+                        <Edit2 className="mr-2 h-4 w-4" /> Edit
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => handleDelete(task.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10">
                         <Trash2 className="mr-2 h-4 w-4" /> Delete
                       </DropdownMenuItem>
