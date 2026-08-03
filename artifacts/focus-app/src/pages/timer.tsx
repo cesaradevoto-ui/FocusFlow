@@ -54,13 +54,15 @@ export default function Timer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialTaskId]);
 
-  // Reset timer when leaving the page
+  // Reset to 5 min when leaving the page, but only if the timer isn't running
   useEffect(() => {
     return () => {
-      stopTimer();
+      if (timerState !== "running") {
+        stopTimer();
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [timerState]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
