@@ -54,6 +54,14 @@ export default function Timer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialTaskId]);
 
+  // Reset timer when leaving the page
+  useEffect(() => {
+    return () => {
+      stopTimer();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
