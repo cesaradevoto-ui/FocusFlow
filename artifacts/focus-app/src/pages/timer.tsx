@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTimer } from "@/contexts/timer";
 import { useGetTasks } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -55,14 +55,17 @@ export default function Timer() {
   }, [initialTaskId]);
 
   // Reset to 5 min when leaving the page, but only if the timer isn't running
+  const timerStateRef = useRef(timerState);
+  timerStateRef.current = timerState;
+  const setDurationRef = useRef(setDuration);
+  setDurationRef.current = setDuration;
   useEffect(() => {
     return () => {
-      if (timerState !== "running") {
-        stopTimer();
+      if (timerStateRef.current === "idle" || timerStateRef.current === "finished") {
+        setDurationRef.current("focus", MIN_FOCUS_MINUTES * 60);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timerState]);
+  }, []);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
