@@ -167,7 +167,7 @@ export default function Dashboard() {
               </div>
               <div>
                 <h3 className="text-2xl font-semibold mb-2">Ready to focus?</h3>
-                <p className="text-muted-foreground max-w-xs mx-auto">Start a timer and watch your forest grow. One session at a time.</p>
+                <p className="text-muted-foreground max-w-xs mx-auto">Start a timer and get into the zone. One session at a time.</p>
               </div>
               <Link href="/timer" className="inline-block">
                 <Button size="lg" className="w-full sm:w-auto px-8 py-6 text-lg rounded-xl font-medium shadow-md hover:shadow-lg transition-all">

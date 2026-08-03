@@ -35,7 +35,7 @@ const TimerContext = createContext<TimerContextValue | null>(null);
 const STORAGE_KEY = "focusflow_timer";
 
 const DEFAULT_DURATIONS: Record<SessionType, number> = {
-  focus: 25 * 60,
+  focus: 5 * 60,
   short_break: 5 * 60,
   long_break: 15 * 60,
 };

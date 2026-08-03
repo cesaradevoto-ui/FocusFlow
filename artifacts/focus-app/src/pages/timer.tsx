@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { Play, Pause, Square, Leaf, TreePine, Droplet, Sprout, Music, Music2 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Play, Pause, Square, Music, Music2 } from "lucide-react";
+import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import { useAmbientMusic } from "@/hooks/useAmbientMusic";
 
@@ -72,15 +72,15 @@ export default function Timer() {
   const isBreak = sessionType !== "focus";
 
   return (
-    <div className="max-w-3xl mx-auto space-y-12 pb-20">
+    <div className="max-w-xl mx-auto space-y-12 pb-20">
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Focus Zone</h1>
-        <p className="text-muted-foreground">Grow your forest, one session at a time.</p>
+        <p className="text-muted-foreground">Lock in. One session at a time.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+      <div className="flex flex-col items-center">
         {/* Timer Column */}
-        <div className="space-y-8 flex flex-col items-center">
+        <div className="space-y-8 flex flex-col items-center w-full">
           <div className="bg-muted/50 p-1.5 rounded-xl flex gap-1 w-full max-w-sm">
             {(["focus", "short_break", "long_break"] as SessionType[]).map((type) => (
               <button
@@ -220,65 +220,6 @@ export default function Timer() {
               </Select>
             </div>
           )}
-        </div>
-
-        {/* Tree/Plant Animation Column */}
-        <div className="h-full min-h-[400px] flex flex-col justify-end items-center relative rounded-3xl bg-gradient-to-b from-card/30 to-primary/5 p-8 border border-primary/10 overflow-hidden">
-          <div className="absolute top-8 left-8 right-8 text-center text-sm text-muted-foreground font-medium">
-            {sessionType === "focus" ? "Your plant is growing" : "Resting state"}
-          </div>
-
-          <AnimatePresence mode="wait">
-            {sessionType === "focus" ? (
-              <motion.div
-                key="growing-tree"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                className="relative flex flex-col items-center justify-end h-64"
-              >
-                {/* Seedling (start) */}
-                <motion.div
-                  animate={{ opacity: progress < 0.3 ? 1 : 0 }}
-                  className="absolute bottom-0 text-primary/80"
-                >
-                  <Sprout className="h-24 w-24" strokeWidth={1.5} />
-                </motion.div>
-
-                {/* Small Plant (mid) */}
-                <motion.div
-                  animate={{ opacity: progress >= 0.3 && progress < 0.7 ? 1 : 0 }}
-                  className="absolute bottom-0 text-primary"
-                >
-                  <Leaf className="h-40 w-40" strokeWidth={1.5} />
-                </motion.div>
-
-                {/* Tree (end) */}
-                <motion.div
-                  animate={{ opacity: progress >= 0.7 ? 1 : 0 }}
-                  className="absolute bottom-0 text-primary"
-                >
-                  <TreePine className="h-56 w-56" strokeWidth={1.5} />
-                </motion.div>
-
-                {/* Ground */}
-                <div className="w-48 h-4 bg-primary/20 rounded-full mt-2" />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="break-rest"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                className="relative flex flex-col items-center justify-end h-64"
-              >
-                <div className="text-secondary opacity-60">
-                  <Droplet className="h-24 w-24" strokeWidth={1.5} />
-                </div>
-                <div className="w-32 h-3 bg-secondary/20 rounded-full mt-4" />
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
       </div>
     </div>
