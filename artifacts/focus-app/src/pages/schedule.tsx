@@ -344,7 +344,10 @@ export default function Schedule() {
     <div className="max-w-6xl mx-auto">
       {/* Page header */}
       <div className="flex items-center justify-between pb-4 gap-3 flex-wrap">
-        <h1 className="text-3xl font-semibold tracking-tight">Schedule</h1>
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Schedule</h1>
+          <p className="text-muted-foreground mt-1 text-sm">{format(now, "EEEE, MMMM d, yyyy")}</p>
+        </div>
         <div className="flex items-center gap-2 flex-wrap">
           {/* Today + nav */}
           <Button variant="outline" size="sm" className="rounded-lg" onClick={goToToday}>Today</Button>
