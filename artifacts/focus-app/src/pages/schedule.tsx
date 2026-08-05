@@ -100,9 +100,10 @@ export default function Schedule() {
     return () => clearInterval(id);
   }, []);
 
-  // Scroll to morning on mount
+  // Scroll the page to morning on mount
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: minutesToTop(SCROLL_TO_HOUR * 60) });
+    const gridTop = scrollRef.current?.getBoundingClientRect().top ?? 0;
+    window.scrollTo({ top: window.scrollY + gridTop + minutesToTop(SCROLL_TO_HOUR * 60) - 140 });
   }, []);
 
   const handleOpenNew = (dayIndex?: number, hour?: number) => {
@@ -179,8 +180,8 @@ export default function Schedule() {
   const invalidTimes = timeToMinutes(form.endTime) <= timeToMinutes(form.startTime);
 
   return (
-    <div className="max-w-6xl mx-auto flex flex-col h-[calc(100vh-8rem)]">
-      <div className="flex items-center justify-between pb-4 shrink-0">
+    <div className="max-w-6xl mx-auto">
+      <div className="flex items-center justify-between pb-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Schedule</h1>
           <p className="text-muted-foreground mt-1">Structure your week with dedicated focus blocks.</p>
@@ -278,9 +279,9 @@ export default function Schedule() {
       </Dialog>
 
       {/* Calendar */}
-      <div className="flex-1 min-h-0 flex flex-col rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-        {/* Day headers */}
-        <div className="grid shrink-0 border-b border-border" style={{ gridTemplateColumns: "56px repeat(7, 1fr)" }}>
+      <div className="rounded-2xl border border-border bg-card shadow-sm">
+        {/* Day headers (stick to top while the page scrolls) */}
+        <div className="grid sticky top-0 z-30 bg-card border-b border-border rounded-t-2xl" style={{ gridTemplateColumns: "56px repeat(7, 1fr)" }}>
           <div />
           {DAYS.map((day, idx) => (
             <div key={day} className="py-3 text-center border-l border-border/60">
@@ -294,8 +295,8 @@ export default function Schedule() {
           ))}
         </div>
 
-        {/* Scrollable time grid */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto">
+        {/* Time grid (scrolls with the page) */}
+        <div ref={scrollRef}>
           <div className="grid relative" style={{ gridTemplateColumns: "56px repeat(7, 1fr)", height: gridHeight }}>
             {/* Hour labels */}
             <div className="relative">
