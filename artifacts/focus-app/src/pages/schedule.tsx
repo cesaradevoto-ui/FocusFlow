@@ -13,7 +13,7 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const START_HOUR = 0;
 const END_HOUR = 24;
-const HOUR_HEIGHT = 56; // px per hour
+const HOUR_HEIGHT = 36; // px per hour
 const SCROLL_TO_HOUR = 7; // initial scroll position
 
 const COLORS = ["#995FA3", "#56E39F", "#4285F4", "#EA4335", "#FBBC04", "#0F9D58", "#F4511E", "#8E24AA"];
