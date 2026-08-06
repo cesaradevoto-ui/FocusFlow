@@ -1,0 +1,63 @@
+Important rules:
+Do NOT rewrite existing working code.
+Keep the current project structure.
+Modify only the files necessary.
+Preserve the current UI style.
+Write clean, commented, modular code.
+Explain every major change before implementing it.
+Today I want to build:
+A reward system that gives coins when you finish a focus session, and those coins can be spent on customizations (3 themes, 3 different music options, avatar and pet customizations) for the app
+
+Requirements
+The feature should include:
+For every five minutes spent in a timer at the end of it, you get one coin. (you do not get the coins if you quit mid timer.)
+Base Themes (sounds on or off)
+Day (Free)
+A sun shining on the screen, blue sky with birds flying, avatar on a lawn chair with pet sitting next to you
+Nature (20 coins)
+A bright woods theme with the sun shining through the trees. Your avatar is sitting under a tree with your pet next to you or on your neck or head (depending on the pet)
+Space (50 coins)
+A space station is seen floating through space with earth behind it. Your avatar is seen through a window and your pet in another. You can “go for a space walk” which shows you float out of the space station in a space suit and float there with wires connecting you and your pet to the station.
+Focus and idle music options:
+All of the corresponding music with the themes
+Day:
+Birds chirping, a light breeze, ect.
+Nature:
+Forest sounds, occasionally crickets
+Space:
+A cinematic type sound
+Purchasable Music
+A Lo-fi vibe with chill beats
+A calming wind sound with wind chimes occasionally
+An adventurous tone with more of a light rock theme
+Avatar and pet customization
+Purchasable pets in the shop
+Different Cats (5 coins)
+DIfferent Dogs (5 coins)
+Different Birds (10 coins)
+When you first create an avatar you can change his look.
+Gender
+Head shape
+Hair
+ect .
+Purchasable outfits:
+Basic outfit (free)
+More…
+UI Requirements
+Match the existing design.
+Include:
+Buttons
+Labels
+Previews
+Responsive layout
+Simple ADHD-friendly interface
+Low visual clutter
+Technical Requirements
+Use the current architecture.
+If needed:
+create new helper functions
+reuse existing functions
+update routes only when necessary
+keep naming conventions consistent
+Avoid duplicated code.
+
