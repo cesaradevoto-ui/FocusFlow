@@ -1,8 +1,19 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu } from "lucide-react";
+import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu, ShoppingBag } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useCoins } from "@/contexts/coins";
+import { useTheme } from "@/contexts/theme";
+import { DayScene } from "@/components/themes/DayScene";
+import { NatureScene } from "@/components/themes/NatureScene";
+import { SpaceScene } from "@/components/themes/SpaceScene";
+
+function ThemeSceneLayer() {
+  const { activeTheme } = useTheme();
+  if (activeTheme === "nature") return <NatureScene />;
+  if (activeTheme === "space") return <SpaceScene />;
+  return <DayScene />;
+}
 
 function CoinBadge() {
   const { coins } = useCoins();
@@ -23,10 +34,12 @@ const NAV_ITEMS = [
   { name: "Focus Timer", href: "/timer", icon: Timer },
   { name: "Schedule", href: "/schedule", icon: CalendarIcon },
   { name: "Restrictions", href: "/restrictions", icon: Shield },
+  { name: "Shop", href: "/shop", icon: ShoppingBag },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { activeTheme } = useTheme();
 
   const NavLinks = ({ inSidebar = false }: { inSidebar?: boolean }) => (
     <div className="flex flex-col gap-1">
@@ -55,9 +68,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-[100dvh] w-full flex bg-background">
+    <div className={`min-h-[100dvh] w-full flex bg-background app-theme-${activeTheme}`}>
+      <ThemeSceneLayer />
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 flex-col border-r border-sidebar-border bg-sidebar px-4 py-6 sticky top-0 h-dvh self-start">
+      <aside className="hidden md:flex w-64 flex-col border-r border-sidebar-border bg-sidebar px-4 py-6 sticky top-0 h-dvh self-start relative z-10">
         <div className="flex items-center gap-3 px-2 mb-10">
           <div className="h-8 w-8 rounded-lg bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground">
             <Timer className="h-5 w-5" />
@@ -70,7 +84,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 relative z-10">
         {/* Mobile Header */}
         <header className="md:hidden flex items-center justify-between px-4 h-16 border-b border-border/50 bg-card">
           <div className="flex items-center gap-2">

@@ -5,6 +5,7 @@ import NotFound from '@/pages/not-found';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
 import { TimerProvider } from '@/contexts/timer';
 import { CoinsProvider } from '@/contexts/coins';
+import { ThemeProvider } from '@/contexts/theme';
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import Dashboard from '@/pages/dashboard';
@@ -12,6 +13,7 @@ import Tasks from '@/pages/tasks';
 import Timer from '@/pages/timer';
 import Schedule from '@/pages/schedule';
 import Restrictions from '@/pages/restrictions';
+import Shop from '@/pages/shop';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,6 +33,7 @@ function Router() {
         <Route path="/timer" component={Timer} />
         <Route path="/schedule" component={Schedule} />
         <Route path="/restrictions" component={Restrictions} />
+        <Route path="/shop" component={Shop} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
@@ -42,11 +45,13 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <CoinsProvider>
+          <ThemeProvider>
           <TimerProvider>
             <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
               <Router />
             </WouterRouter>
           </TimerProvider>
+          </ThemeProvider>
         </CoinsProvider>
         <Toaster />
       </TooltipProvider>
