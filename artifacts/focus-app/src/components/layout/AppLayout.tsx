@@ -2,6 +2,20 @@ import { Link, useLocation } from "wouter";
 import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { useCoins } from "@/contexts/coins";
+
+function CoinBadge() {
+  const { coins } = useCoins();
+  return (
+    <div
+      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-sm font-semibold"
+      data-testid="coin-balance"
+    >
+      <span className="h-4 w-4 rounded-full bg-amber-400 border-2 border-amber-500 shrink-0" aria-hidden />
+      {coins}
+    </div>
+  );
+}
 
 const NAV_ITEMS = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -48,7 +62,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="h-8 w-8 rounded-lg bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground">
             <Timer className="h-5 w-5" />
           </div>
-          <span className="font-semibold text-lg tracking-tight text-sidebar-foreground">FocusFlow</span>
+          <span className="font-semibold text-lg tracking-tight text-sidebar-foreground flex-1">FocusFlow</span>
+          <CoinBadge />
         </div>
         <nav className="flex-1">
           <NavLinks inSidebar />
@@ -64,6 +79,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
             <span className="font-semibold tracking-tight">FocusFlow</span>
           </div>
+          <div className="flex items-center gap-2">
+          <CoinBadge />
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="h-10 w-10">
@@ -75,6 +92,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               <NavLinks />
             </SheetContent>
           </Sheet>
+          </div>
         </header>
 
         {/* Main Content */}

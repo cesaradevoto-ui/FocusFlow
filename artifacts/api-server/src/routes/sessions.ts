@@ -10,6 +10,7 @@ import {
   UpdateSessionBody,
   UpdateSessionResponse,
 } from "@workspace/api-zod";
+import { awardCoins } from "./coins";
 
 const router: IRouter = Router();
 
@@ -87,6 +88,16 @@ router.patch("/sessions/:id", async (req, res): Promise<void> => {
     updateData.completedAt = parsed.data.completedAt ? new Date(parsed.data.completedAt) : null;
   }
 
+  const [existing] = await db
+    .select({ completed: focusSessionsTable.completed })
+    .from(focusSessionsTable)
+    .where(eq(focusSessionsTable.id, params.data.id));
+
+  if (!existing) {
+    res.status(404).json({ error: "Session not found" });
+    return;
+  }
+
   const [session] = await db
     .update(focusSessionsTable)
     .set(updateData)
@@ -96,6 +107,11 @@ router.patch("/sessions/:id", async (req, res): Promise<void> => {
   if (!session) {
     res.status(404).json({ error: "Session not found" });
     return;
+  }
+
+  // Award coins only on the transition to completed (idempotent)
+  if (!existing.completed && session.completed && session.completedAt && session.type === "focus") {
+    await awardCoins(Math.floor(session.durationMinutes / 5));
   }
 
   // Fetch task title if linked

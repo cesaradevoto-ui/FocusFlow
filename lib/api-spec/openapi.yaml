@@ -20,6 +20,8 @@ tags:
     description: App/site restrictions
   - name: stats
     description: Focus statistics
+  - name: coins
+    description: Coin economy and purchases
 paths:
   /healthz:
     get:
@@ -466,6 +468,45 @@ paths:
                 items:
                   $ref: "#/components/schemas/DayStats"
 
+  # ─── Coins ────────────────────────────────────────────────────────────────
+  /coins:
+    get:
+      operationId: getCoins
+      tags: [coins]
+      summary: Get coin balance and owned item IDs
+      responses:
+        "200":
+          description: Coin balance and purchases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoinBalance"
+
+  /coins/purchase:
+    post:
+      operationId: purchaseItem
+      tags: [coins]
+      summary: Purchase a shop item with coins
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseInput"
+      responses:
+        "200":
+          description: Updated coin balance and purchases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoinBalance"
+        "400":
+          description: Insufficient balance or item already owned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -735,3 +776,33 @@ components:
           type: integer
         tasksCompleted:
           type: integer
+
+    # ── Coin schemas ──────────────────────────────────────────────────────
+    CoinBalance:
+      type: object
+      required: [coins, ownedItems]
+      properties:
+        coins:
+          type: integer
+        ownedItems:
+          type: array
+          items:
+            type: string
+
+    PurchaseInput:
+      type: object
+      required: [itemId, cost]
+      properties:
+        itemId:
+          type: string
+          minLength: 1
+        cost:
+          type: integer
+          minimum: 0
+
+    ApiErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

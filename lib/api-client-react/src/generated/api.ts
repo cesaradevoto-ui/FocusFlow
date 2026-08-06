@@ -20,12 +20,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApiErrorResponse,
+  CoinBalance,
   DayStats,
   FocusSession,
   FocusSessionInput,
   FocusSessionUpdate,
   GetTasksParams,
   HealthStatus,
+  PurchaseInput,
   Restriction,
   RestrictionInput,
   RestrictionToggle,
@@ -1849,4 +1852,152 @@ export function useGetWeeklyStats<TData = Awaited<ReturnType<typeof getWeeklySta
 
 
 
+
+export const getGetCoinsUrl = () => {
+
+
+
+
+  return `/api/coins`
+}
+
+/**
+ * @summary Get coin balance and owned item IDs
+ */
+export const getCoins = async ( options?: RequestInit): Promise<CoinBalance> => {
+
+  return customFetch<CoinBalance>(getGetCoinsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCoinsQueryKey = () => {
+    return [
+    `/api/coins`
+    ] as const;
+    }
+
+
+export const getGetCoinsQueryOptions = <TData = Awaited<ReturnType<typeof getCoins>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCoins>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCoinsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCoins>>> = ({ signal }) => getCoins({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCoins>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCoinsQueryResult = NonNullable<Awaited<ReturnType<typeof getCoins>>>
+export type GetCoinsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get coin balance and owned item IDs
+ */
+
+export function useGetCoins<TData = Awaited<ReturnType<typeof getCoins>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCoins>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCoinsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPurchaseItemUrl = () => {
+
+
+
+
+  return `/api/coins/purchase`
+}
+
+/**
+ * @summary Purchase a shop item with coins
+ */
+export const purchaseItem = async (purchaseInput: PurchaseInput, options?: RequestInit): Promise<CoinBalance> => {
+
+  return customFetch<CoinBalance>(getPurchaseItemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(purchaseInput)
+  }
+);}
+
+
+
+
+
+export const getPurchaseItemMutationOptions = <TError = ErrorType<ApiErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseItem>>, TError,{data: BodyType<PurchaseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof purchaseItem>>, TError,{data: BodyType<PurchaseInput>}, TContext> => {
+
+const mutationKey = ['purchaseItem'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purchaseItem>>, {data: BodyType<PurchaseInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  purchaseItem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurchaseItemMutationResult = NonNullable<Awaited<ReturnType<typeof purchaseItem>>>
+    export type PurchaseItemMutationBody = BodyType<PurchaseInput>
+    export type PurchaseItemMutationError = ErrorType<ApiErrorResponse>
+
+    /**
+ * @summary Purchase a shop item with coins
+ */
+export const usePurchaseItem = <TError = ErrorType<ApiErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseItem>>, TError,{data: BodyType<PurchaseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof purchaseItem>>,
+        TError,
+        {data: BodyType<PurchaseInput>},
+        TContext
+      > => {
+      return useMutation(getPurchaseItemMutationOptions(options));
+    }
 

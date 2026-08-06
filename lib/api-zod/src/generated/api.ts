@@ -467,3 +467,31 @@ export const GetWeeklyStatsResponseItem = zod.object({
 export const GetWeeklyStatsResponse = zod.array(GetWeeklyStatsResponseItem)
 
 
+/**
+ * @summary Get coin balance and owned item IDs
+ */
+export const GetCoinsResponse = zod.object({
+  "coins": zod.number(),
+  "ownedItems": zod.array(zod.string())
+})
+
+
+/**
+ * @summary Purchase a shop item with coins
+ */
+
+export const purchaseItemBodyCostMin = 0;
+
+
+
+export const PurchaseItemBody = zod.object({
+  "itemId": zod.string().min(1),
+  "cost": zod.number().min(purchaseItemBodyCostMin)
+})
+
+export const PurchaseItemResponse = zod.object({
+  "coins": zod.number(),
+  "ownedItems": zod.array(zod.string())
+})
+
+

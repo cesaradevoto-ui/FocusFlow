@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
 import { TimerProvider } from '@/contexts/timer';
+import { CoinsProvider } from '@/contexts/coins';
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import Dashboard from '@/pages/dashboard';
@@ -40,11 +41,13 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <TimerProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-            <Router />
-          </WouterRouter>
-        </TimerProvider>
+        <CoinsProvider>
+          <TimerProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+              <Router />
+            </WouterRouter>
+          </TimerProvider>
+        </CoinsProvider>
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

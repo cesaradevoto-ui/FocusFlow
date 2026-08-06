@@ -198,6 +198,22 @@ export interface DayStats {
   tasksCompleted: number;
 }
 
+export interface CoinBalance {
+  coins: number;
+  ownedItems: string[];
+}
+
+export interface PurchaseInput {
+  /** @minLength 1 */
+  itemId: string;
+  /** @minimum 0 */
+  cost: number;
+}
+
+export interface ApiErrorResponse {
+  error: string;
+}
+
 export type GetTasksParams = {
 completed?: boolean;
 priority?: GetTasksPriority;

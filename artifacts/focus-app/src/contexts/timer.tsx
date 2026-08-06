@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from "react";
 import { useCreateSession, useUpdateSession } from "@workspace/api-client-react";
+import { useCoins } from "@/contexts/coins";
 
 type TimerState = "idle" | "running" | "paused" | "finished";
 type SessionType = "focus" | "short_break" | "long_break";
@@ -50,6 +51,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   const createSession = useCreateSession();
   const updateSession = useUpdateSession();
+  const { refreshCoins } = useCoins();
 
   const intervalRef = useRef<number | null>(null);
   const lastTickRef = useRef<number | null>(null);
@@ -91,13 +93,20 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     setTimerState("finished");
     const sessionId = currentSessionIdRef.current;
     if (sessionId) {
-      updateSession.mutate({
-        id: sessionId,
-        data: { completed: true, completedAt: new Date().toISOString() },
-      });
+      updateSession.mutate(
+        {
+          id: sessionId,
+          data: { completed: true, completedAt: new Date().toISOString() },
+        },
+        {
+          onSuccess: () => {
+            refreshCoins();
+          },
+        }
+      );
     }
     persist("finished", 0, null);
-  }, [clearTicker, updateSession, persist]);
+  }, [clearTicker, updateSession, persist, refreshCoins]);
 
   const startTicker = useCallback((startingTimeLeft?: number) => {
     const initial = startingTimeLeft ?? timeLeft;
