@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Check, Sparkles } from "lucide-react";
 import { useCoins } from "@/contexts/coins";
 import { useTheme } from "@/contexts/theme";
+import { useMusic, THEME_DEFAULT_ID } from "@/contexts/music";
 import { useToast } from "@/hooks/use-toast";
 import { SHOP_ITEMS, themeIdFromItemId, type ShopItem } from "@/lib/shopItems";
 
@@ -22,12 +23,17 @@ function CoinCost({ cost }: { cost: number }) {
 function ShopItemCard({ item }: { item: ShopItem }) {
   const { coins, ownedItems, purchase } = useCoins();
   const { activeTheme, setActiveTheme } = useTheme();
+  const { activeTrackId, setActiveTrackId } = useMusic();
   const { toast } = useToast();
   const [buying, setBuying] = useState(false);
 
   const themeId = themeIdFromItemId(item.id);
+  const isThemeItem = item.category === "theme";
+  const isMusicItem = item.category === "music";
+
   const owned = item.cost === 0 || ownedItems.includes(item.id);
   const isActiveTheme = themeId !== null && activeTheme === themeId;
+  const isActiveTrack = isMusicItem && activeTrackId === item.id;
   const canAfford = coins >= item.cost;
 
   const handleBuy = async () => {
@@ -36,6 +42,7 @@ function ShopItemCard({ item }: { item: ShopItem }) {
       await purchase(item.id, item.cost);
       toast({ title: `${item.label} unlocked! 🎉`, description: "It's yours forever." });
       if (themeId) setActiveTheme(themeId);
+      if (isMusicItem) setActiveTrackId(item.id);
     } catch {
       toast({
         title: "Purchase failed",
@@ -47,9 +54,11 @@ function ShopItemCard({ item }: { item: ShopItem }) {
     }
   };
 
+  const isActive = isActiveTheme || isActiveTrack;
+
   return (
     <Card
-      className={`border-border/50 shadow-sm transition-all ${isActiveTheme ? "ring-2 ring-primary" : ""}`}
+      className={`border-border/50 shadow-sm transition-all ${isActive ? "ring-2 ring-primary" : ""}`}
       data-testid={`shop-item-${item.id}`}
     >
       <CardContent className="p-5 flex flex-col gap-3 h-full">
@@ -80,7 +89,7 @@ function ShopItemCard({ item }: { item: ShopItem }) {
             <Button size="sm" variant="outline" disabled>
               Coming soon
             </Button>
-          ) : owned && themeId ? (
+          ) : owned && isThemeItem && themeId ? (
             <Button
               size="sm"
               variant={isActiveTheme ? "secondary" : "default"}
@@ -89,6 +98,16 @@ function ShopItemCard({ item }: { item: ShopItem }) {
               data-testid={`button-activate-${item.id}`}
             >
               {isActiveTheme ? "Active" : "Activate"}
+            </Button>
+          ) : owned && isMusicItem ? (
+            <Button
+              size="sm"
+              variant={isActiveTrack ? "secondary" : "default"}
+              disabled={isActiveTrack}
+              onClick={() => setActiveTrackId(item.id)}
+              data-testid={`button-activate-${item.id}`}
+            >
+              {isActiveTrack ? "Playing" : "Play"}
             </Button>
           ) : owned ? (
             <Button size="sm" variant="secondary" disabled>

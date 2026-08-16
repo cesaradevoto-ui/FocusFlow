@@ -1,14 +1,13 @@
 import { useEffect, useRef } from "react";
 import { useTimer } from "@/contexts/timer";
+import { useMusic, THEME_DEFAULT_ID } from "@/contexts/music";
 import { useGetTasks } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Play, Pause, Square, Music, Music2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
-import { useAmbientMusic } from "@/hooks/useAmbientMusic";
 
 type SessionType = "focus" | "short_break" | "long_break";
 
@@ -44,7 +43,15 @@ export default function Timer() {
     { completed: false },
     { query: { queryKey: ["tasks", "active"] } }
   );
-  const { isPlaying: musicPlaying, isReady: musicReady, toggle: toggleMusic } = useAmbientMusic();
+
+  const {
+    isPlaying: musicPlaying,
+    isReady: musicReady,
+    toggle: toggleMusic,
+    availableTracks,
+    activeTrackId,
+    setActiveTrackId,
+  } = useMusic();
 
   // Set linked task from URL once on mount
   useEffect(() => {
@@ -75,7 +82,6 @@ export default function Timer() {
 
   const durationSeconds = durationMap[sessionType];
   const progress = durationSeconds > 0 ? 1 - timeLeft / durationSeconds : 0;
-  const currentMinutes = Math.round(timeLeft / 60);
 
   const handleSetDuration = (value: number) => {
     const minutes = Math.max(MIN_FOCUS_MINUTES, Math.min(MAX_FOCUS_MINUTES, value));
@@ -83,6 +89,10 @@ export default function Timer() {
   };
 
   const isBreak = sessionType !== "focus";
+  const sessionActive = timerState !== "idle" && timerState !== "finished";
+
+  // Label for the active track in the picker
+  const activeTrack = availableTracks.find((t) => t.id === activeTrackId) ?? availableTracks[0];
 
   return (
     <div className="max-w-xl mx-auto space-y-12 pb-20">
@@ -180,18 +190,43 @@ export default function Timer() {
             )}
           </div>
 
-          {timerState !== "idle" && timerState !== "finished" && (
-            <Button
-              onClick={toggleMusic}
-              variant={musicPlaying ? "default" : "outline"}
-              size="lg"
-              className="rounded-full h-12 px-6 gap-2 shadow-sm"
-              disabled={!musicReady}
-              title={musicReady ? "Toggle soft relaxing music" : "Music loading..."}
-            >
-              {musicPlaying ? <Music2 className="h-5 w-5" /> : <Music className="h-5 w-5" />}
-              {musicPlaying ? "Music on" : "Soft music"}
-            </Button>
+          {/* Music controls — toggle + track picker */}
+          {sessionActive && (
+            <div className="flex items-center gap-2 w-full max-w-sm">
+              <Button
+                onClick={toggleMusic}
+                variant={musicPlaying ? "default" : "outline"}
+                size="icon"
+                className="rounded-full h-10 w-10 shrink-0 shadow-sm"
+                disabled={!musicReady}
+                title={musicReady ? "Toggle ambient music" : "Music loading…"}
+              >
+                {musicPlaying ? <Music2 className="h-4 w-4" /> : <Music className="h-4 w-4" />}
+              </Button>
+
+              <Select
+                value={activeTrackId}
+                onValueChange={(id) => setActiveTrackId(id)}
+              >
+                <SelectTrigger
+                  className="flex-1 h-10 rounded-full bg-card/50 text-sm border-border/50"
+                  aria-label="Select ambient track"
+                >
+                  <SelectValue>
+                    {activeTrack?.isThemeDefault
+                      ? "Theme default"
+                      : (activeTrack?.label ?? "Theme default")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {availableTracks.map((track) => (
+                    <SelectItem key={track.id} value={track.id}>
+                      {track.isThemeDefault ? "Theme default" : track.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           )}
 
           {sessionType === "focus" && (timerState === "idle" || timerState === "finished") && (

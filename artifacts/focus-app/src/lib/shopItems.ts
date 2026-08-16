@@ -10,6 +10,11 @@ export interface ShopItem {
   preview: string;
   /** optional image thumbnail (URL) shown instead of the emoji */
   previewImage?: string;
+  /**
+   * For music items — the audio filename under public/.
+   * Swap real files in by dropping them into public/ and updating these constants.
+   */
+  filename?: string;
   /** stub items are not purchasable yet (coming in a later update) */
   stub?: boolean;
 }
@@ -47,24 +52,33 @@ export const SHOP_ITEMS: ShopItem[] = [
     preview: "🚀",
     previewImage: spaceSceneUrl,
   },
-  // ---- Music (stubs until the music system lands) ----
-  {
-    id: "music-rain",
-    label: "Gentle Rain",
-    description: "Soft rainfall ambience for deep focus.",
-    cost: 15,
-    category: "music",
-    preview: "🌧️",
-    stub: true,
-  },
+  // ---- Music ----
   {
     id: "music-lofi",
-    label: "Lo-fi Beats",
-    description: "Chill lo-fi loops to keep you in the zone.",
-    cost: 25,
+    label: "Lo-fi Chill Beats",
+    description: "Mellow lo-fi loops to keep you in the zone.",
+    cost: 15,
     category: "music",
     preview: "🎧",
-    stub: true,
+    filename: "music_lofi_chill.mp3",
+  },
+  {
+    id: "music-wind-chimes",
+    label: "Calm Wind Chimes",
+    description: "Gentle chimes and soft air to clear your mind.",
+    cost: 15,
+    category: "music",
+    preview: "🎐",
+    filename: "music_calm_wind_chimes.mp3",
+  },
+  {
+    id: "music-light-rock",
+    label: "Light Rock Adventure",
+    description: "Upbeat acoustic rock that keeps energy high without distraction.",
+    cost: 20,
+    category: "music",
+    preview: "🎸",
+    filename: "music_light_rock_adventure.mp3",
   },
   // ---- Avatar & Pets (stubs until the customization system lands) ----
   {
@@ -95,7 +109,22 @@ export const THEME_ITEM_IDS: Record<ThemeId, string> = {
   space: "theme-space",
 };
 
+/**
+ * Default ambient audio filename per theme.
+ * To swap in a real file: drop it into public/ and update the filename here.
+ */
+export const THEME_DEFAULT_TRACKS: Record<ThemeId, string> = {
+  day: "ambient_day_birds.mp3",
+  nature: "ambient_nature_crickets.mp3",
+  space: "ambient_space_cinematic.mp3",
+};
+
 export function themeIdFromItemId(itemId: string): ThemeId | null {
   const entry = Object.entries(THEME_ITEM_IDS).find(([, v]) => v === itemId);
   return (entry?.[0] as ThemeId) ?? null;
+}
+
+/** Returns the ShopItem for a music track by ID, or undefined if not found. */
+export function musicItemById(id: string): ShopItem | undefined {
+  return SHOP_ITEMS.find((i) => i.category === "music" && i.id === id);
 }

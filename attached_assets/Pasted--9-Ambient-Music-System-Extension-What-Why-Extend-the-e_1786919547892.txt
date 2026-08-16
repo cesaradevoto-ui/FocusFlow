@@ -1,0 +1,29 @@
+#9 - Ambient Music System Extension
+What & Why
+Extend the existing single-track ambient music system into a multi-track player with theme-linked default tracks and three purchasable music packs, selectable from both the shop and a quick music picker on the timer page.
+
+Done looks like
+Each theme has its own default ambient track: Day → birds/breeze, Nature → forest/crickets, Space → cinematic.
+Three purchasable music tracks are available in the shop (populated from shopItems.ts): Lo-fi chill beats (15 coins), Calm wind chimes (15 coins), Light rock adventure (20 coins).
+The timer page shows a music selector (compact pill/dropdown) that lists owned tracks plus the active theme's default. Switching tracks takes effect immediately without stopping the timer.
+The active music selection persists in localStorage across sessions.
+Tracks gracefully fall back to the theme default if a purchased track is unselected or no audio file loads.
+Volume control remains accessible (as it is today) and applies to all tracks.
+Out of scope
+Actual audio file hosting (use placeholder filenames; the team will supply real audio assets). The system must be wired up so swapping in real files requires only dropping them into public/ and updating filename constants.
+Music visualization or waveform UI.
+Steps
+Track manifest — Add music track entries to src/lib/shopItems.ts (id, label, cost, category music, filename). Define a THEME_DEFAULT_TRACKS map (day / nature / space → filename) alongside it.
+Extend useAmbientMusic — Refactor src/hooks/useAmbientMusic.ts to accept a trackId parameter, load the corresponding audio file, and handle crossfade/swap when the track changes. Preserve the existing volume and play/pause behavior.
+Music context — Create src/contexts/music.tsx exposing activeTrack, setActiveTrack, and availableTracks (theme defaults always available, purchased tracks added from coin context). Persist activeTrack in localStorage; auto-switch default when active theme changes (unless the user has manually chosen a track).
+Timer page music picker — Add a compact music selector to src/pages/timer.tsx that lists available tracks and highlights the active one. Consuming the music context, changing the selection calls setActiveTrack.
+Shop cards for music — Replace the stub music cards in the shop page with real cards sourced from shopItems.ts, wired to the coin context's purchase() helper and ownership check.
+Relevant files
+artifacts/focus-app/src/hooks/useAmbientMusic.ts
+artifacts/focus-app/src/pages/timer.tsx
+artifacts/focus-app/src/lib/shopItems.ts (created in shop-and-themes task)
+artifacts/focus-app/src/contexts/coins.tsx (created in coin-system-backend task)
+artifacts/focus-app/public/focus_ambient_loop.mp3
+Dependencies
+
+Shop UI & animated theme engine

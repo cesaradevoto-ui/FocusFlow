@@ -6,6 +6,7 @@ import { Route, Switch, Router as WouterRouter } from 'wouter';
 import { TimerProvider } from '@/contexts/timer';
 import { CoinsProvider } from '@/contexts/coins';
 import { ThemeProvider } from '@/contexts/theme';
+import { MusicProvider } from '@/contexts/music';
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import Dashboard from '@/pages/dashboard';
@@ -46,11 +47,13 @@ function App() {
       <TooltipProvider>
         <CoinsProvider>
           <ThemeProvider>
+          <MusicProvider>
           <TimerProvider>
             <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
               <Router />
             </WouterRouter>
           </TimerProvider>
+          </MusicProvider>
           </ThemeProvider>
         </CoinsProvider>
         <Toaster />
