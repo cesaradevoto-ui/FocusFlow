@@ -76,7 +76,7 @@ export default function Admin() {
 
             <Button type="submit" className="w-full gap-2" disabled={!password || status === "loading"}>
               <Coins className="h-4 w-4" />
-              {status === "loading" ? "Awarding…" : "Award 1,000 coins"}
+              {status === "loading" ? "Unlocking…" : "Unlock"}
             </Button>
           </form>
 

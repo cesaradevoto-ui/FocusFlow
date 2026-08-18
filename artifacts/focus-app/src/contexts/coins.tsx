@@ -18,7 +18,7 @@ export function CoinsProvider({ children }: { children: ReactNode }) {
   const purchaseItem = usePurchaseItem();
 
   const refreshCoins = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: getGetCoinsQueryKey() });
+    queryClient.refetchQueries({ queryKey: getGetCoinsQueryKey() });
   }, [queryClient]);
 
   const purchase = useCallback(
