@@ -1,9 +1,20 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ShieldCheck, Coins } from "lucide-react";
+import { ShieldCheck, Coins, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useCoins } from "@/contexts/coins";
 
 export default function Admin() {
@@ -11,6 +22,8 @@ export default function Admin() {
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [trashStatus, setTrashStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [trashMessage, setTrashMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,6 +51,29 @@ export default function Admin() {
     } catch {
       setStatus("error");
       setMessage("Could not reach the server. Try again.");
+    }
+  };
+
+  const handleTrash = async () => {
+    setTrashStatus("loading");
+    setTrashMessage("");
+
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/admin/trash`.replace(/\/{2,}/g, "/"), {
+        method: "POST",
+      });
+
+      if (res.ok) {
+        setTrashStatus("success");
+        setTrashMessage("All coins have been wiped.");
+        refreshCoins();
+      } else {
+        setTrashStatus("error");
+        setTrashMessage("Could not wipe coins. Try again.");
+      }
+    } catch {
+      setTrashStatus("error");
+      setTrashMessage("Could not reach the server. Try again.");
     }
   };
 
@@ -96,6 +132,64 @@ export default function Admin() {
               className="text-sm text-center font-medium text-destructive"
             >
               {message}
+            </motion.p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="border-destructive/40 shadow-sm">
+        <CardContent className="p-6 space-y-4">
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-destructive">Danger Zone</p>
+            <p className="text-xs text-muted-foreground">This action cannot be undone.</p>
+          </div>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="destructive"
+                className="w-full gap-2"
+                disabled={trashStatus === "loading"}
+              >
+                <Trash2 className="h-4 w-4" />
+                {trashStatus === "loading" ? "Wiping…" : "Trash"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Wipe all coins?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will set your coin balance to zero. You cannot undo this.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleTrash}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  Yes, wipe my coins
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          {trashStatus === "success" && (
+            <motion.p
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-sm text-center font-medium text-destructive"
+            >
+              🗑️ {trashMessage}
+            </motion.p>
+          )}
+          {trashStatus === "error" && (
+            <motion.p
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-sm text-center font-medium text-destructive"
+            >
+              {trashMessage}
             </motion.p>
           )}
         </CardContent>
