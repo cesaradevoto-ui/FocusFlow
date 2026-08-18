@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu, ShoppingBag } from "lucide-react";
+import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu, ShoppingBag, ShieldCheck } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useCoins } from "@/contexts/coins";
@@ -35,6 +35,7 @@ const NAV_ITEMS = [
   { name: "Schedule", href: "/schedule", icon: CalendarIcon },
   { name: "Restrictions", href: "/restrictions", icon: Shield },
   { name: "Shop", href: "/shop", icon: ShoppingBag },
+  { name: "Admin", href: "/admin", icon: ShieldCheck },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {

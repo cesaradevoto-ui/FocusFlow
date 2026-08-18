@@ -6,6 +6,7 @@ import scheduleRouter from "./schedule";
 import restrictionsRouter from "./restrictions";
 import statsRouter from "./stats";
 import coinsRouter from "./coins";
+import adminRouter from "./admin";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(scheduleRouter);
 router.use(restrictionsRouter);
 router.use(statsRouter);
 router.use(coinsRouter);
+router.use(adminRouter);
 
 export default router;

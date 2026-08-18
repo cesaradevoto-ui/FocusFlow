@@ -15,6 +15,7 @@ import Timer from '@/pages/timer';
 import Schedule from '@/pages/schedule';
 import Restrictions from '@/pages/restrictions';
 import Shop from '@/pages/shop';
+import Admin from '@/pages/admin';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,6 +36,7 @@ function Router() {
         <Route path="/schedule" component={Schedule} />
         <Route path="/restrictions" component={Restrictions} />
         <Route path="/shop" component={Shop} />
+        <Route path="/admin" component={Admin} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
