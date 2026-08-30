@@ -114,9 +114,9 @@ export const THEME_ITEM_IDS: Record<ThemeId, string> = {
  * To swap in a real file: drop it into public/ and update the filename here.
  */
 export const THEME_DEFAULT_TRACKS: Record<ThemeId, string> = {
-  day: "ambient_day_birds.mp3",
-  nature: "ambient_nature_crickets.mp3",
-  space: "ambient_space_cinematic.mp3",
+  day: "focus_ambient_loop.mp3",
+  nature: "focus_ambient_loop.mp3",
+  space: "focus_ambient_loop.mp3",
 };
 
 export function themeIdFromItemId(itemId: string): ThemeId | null {

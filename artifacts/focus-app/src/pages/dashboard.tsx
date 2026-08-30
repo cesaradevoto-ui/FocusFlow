@@ -1,11 +1,13 @@
 import { useGetTodayStats, useGetTodayTasks, useGetRecentSessions, getGetTasksQueryKey, useToggleTaskComplete } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Target, CheckCircle2, Timer, Flame, ArrowRight, Play } from "lucide-react";
+import { Target, CheckCircle2, Timer, Flame, ArrowRight, Play, Music, Music2 } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useMusic } from "@/contexts/music";
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useGetTodayStats({ query: { queryKey: ["today-stats"] } });
@@ -14,6 +16,16 @@ export default function Dashboard() {
   
   const toggleTask = useToggleTaskComplete();
   const queryClient = useQueryClient();
+  const {
+    isPlaying: musicPlaying,
+    isReady: musicReady,
+    toggle: toggleMusic,
+    availableTracks,
+    activeTrackId,
+    setActiveTrackId,
+  } = useMusic();
+
+  const activeTrack = availableTracks.find((track) => track.id === activeTrackId) ?? availableTracks[0];
 
   const handleToggle = (id: number, completed: boolean) => {
     toggleTask.mutate(
@@ -174,6 +186,40 @@ export default function Dashboard() {
                   Start Timer
                 </Button>
               </Link>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/50 shadow-sm">
+            <CardContent className="p-5 flex items-center gap-3">
+              <Button
+                onClick={toggleMusic}
+                variant={musicPlaying ? "default" : "outline"}
+                size="icon"
+                className="rounded-full h-10 w-10 shrink-0 shadow-sm"
+                disabled={!musicReady}
+                title={musicReady ? "Toggle ambient music" : "Music loading…"}
+                aria-label={musicPlaying ? "Pause ambient music" : "Play ambient music"}
+              >
+                {musicPlaying ? <Music2 className="h-4 w-4" /> : <Music className="h-4 w-4" />}
+              </Button>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">Ambient music</p>
+                <p className="text-xs text-muted-foreground">
+                  {musicPlaying ? "Playing while you plan your day" : "Set the mood for your next session"}
+                </p>
+              </div>
+              <Select value={activeTrackId} onValueChange={setActiveTrackId}>
+                <SelectTrigger className="w-[140px] h-9 rounded-full bg-card/50 text-xs border-border/50" aria-label="Select ambient track">
+                  <SelectValue>{activeTrack?.isThemeDefault ? "Theme default" : activeTrack?.label}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {availableTracks.map((track) => (
+                    <SelectItem key={track.id} value={track.id}>
+                      {track.isThemeDefault ? "Theme default" : track.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </CardContent>
           </Card>
 
