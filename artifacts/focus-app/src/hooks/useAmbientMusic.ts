@@ -36,13 +36,13 @@ export function useAmbientMusic(filename: string) {
     audio.volume = volumeRef.current;
     audio.preload = "auto";
 
-    // Mark not ready until canplaythrough fires
+    // Mark not ready until the browser has enough data to start playback.
     setIsReady(false);
 
-    const handleCanPlay = () => {
+    const handleReady = () => {
       setIsReady(true);
       if (wasPlaying) {
-        audio.play().catch(() => {
+        audio.play().then(() => setIsPlaying(true)).catch(() => {
           // Browser blocked autoplay; user will see music as "off"
           setIsPlaying(false);
         });
@@ -53,7 +53,11 @@ export function useAmbientMusic(filename: string) {
       setIsReady(false);
     };
 
-    audio.addEventListener("canplaythrough", handleCanPlay);
+    // canplaythrough is not guaranteed for every browser/network combination.
+    // canplay and loadeddata are sufficient for starting a user-initiated play.
+    audio.addEventListener("loadeddata", handleReady);
+    audio.addEventListener("canplay", handleReady);
+    audio.addEventListener("canplaythrough", handleReady);
     audio.addEventListener("error", handleError);
 
     // Pause the previous track before replacing the ref
@@ -61,10 +65,13 @@ export function useAmbientMusic(filename: string) {
       audioRef.current.pause();
     }
     audioRef.current = audio;
+    audio.load();
 
     return () => {
       audio.pause();
-      audio.removeEventListener("canplaythrough", handleCanPlay);
+      audio.removeEventListener("loadeddata", handleReady);
+      audio.removeEventListener("canplay", handleReady);
+      audio.removeEventListener("canplaythrough", handleReady);
       audio.removeEventListener("error", handleError);
     };
   }, [filename]); // eslint-disable-line react-hooks/exhaustive-deps

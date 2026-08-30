@@ -196,7 +196,6 @@ export default function Dashboard() {
                 variant={musicPlaying ? "default" : "outline"}
                 size="icon"
                 className="rounded-full h-10 w-10 shrink-0 shadow-sm"
-                disabled={!musicReady}
                 title={musicReady ? "Toggle ambient music" : "Music loading…"}
                 aria-label={musicPlaying ? "Pause ambient music" : "Play ambient music"}
               >
