@@ -1,6 +1,20 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 
 const DEFAULT_VOLUME = 0.4;
+const VOLUME_STORAGE_KEY = "focusflow-music-volume";
+
+function readStoredVolume(): number {
+  try {
+    const stored = localStorage.getItem(VOLUME_STORAGE_KEY);
+    if (stored !== null) {
+      const parsed = Number(stored);
+      if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) return parsed;
+    }
+  } catch {
+    /* localStorage unavailable */
+  }
+  return DEFAULT_VOLUME;
+}
 
 function buildTrackUrl(filename: string): string {
   return `${import.meta.env.BASE_URL}${filename}`.replace(/\/{2,}/g, "/");
@@ -16,7 +30,7 @@ function buildTrackUrl(filename: string): string {
 export function useAmbientMusic(filename: string) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
+  const [volume, setVolumeState] = useState(readStoredVolume);
 
   // Keep stable refs so effect callbacks can read current values without stale closure
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -108,6 +122,11 @@ export function useAmbientMusic(filename: string) {
   const setVolume = useCallback((v: number) => {
     const clamped = Math.max(0, Math.min(1, v));
     setVolumeState(clamped);
+    try {
+      localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped));
+    } catch {
+      /* localStorage unavailable */
+    }
   }, []);
 
   return { isPlaying, isReady, toggle, pause, volume, setVolume };

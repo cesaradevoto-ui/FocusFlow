@@ -27,3 +27,31 @@ uri = "file://artifacts/focus-app/public/music_calm_wind_chimes.mp3"
 type = "audio"
 title = "calm wind chimes"
 description = "Generated music: Original peaceful ambient instrumental loop featuring delicate wind chimes, soft airy pads, subtle meadow atmosphere, slow meditative pacing, calming background music for concentrati…"
+
+[[outputs]]
+id = "8VRgHEWlsPXtV7fsgoZc6"
+uri = "file://artifacts/focus-app/public/music_lofi_chill_2.mp3"
+type = "audio"
+title = "lofi chill beats"
+description = "Generated music: Original mellow lo-fi instrumental background music for focused studying, warm electric piano chords, soft vinyl texture, gentle dusty drums, calm and unobtrusive, no vocals, designe…"
+
+[[outputs]]
+id = "1_Trcfpn2XWVr8K_XqmEJ"
+uri = "file://artifacts/focus-app/public/music_light_rock_adventure_2.mp3"
+type = "audio"
+title = "light rock adventure"
+description = "Generated music: Original five-minute light upbeat instrumental acoustic rock track for productive focus, gentle acoustic guitar, restrained brushed drums, optimistic energy without being distracting…"
+
+[[outputs]]
+id = "oPMFEl_VEh7LJfmlb2Ujn"
+uri = "file://artifacts/focus-app/public/music_calm_wind_chimes_2.mp3"
+type = "audio"
+title = "calm wind chimes"
+description = "Generated music: Original peaceful five-minute ambient instrumental featuring delicate wind chimes, soft airy pads, subtle meadow atmosphere, slow meditative pacing, calming background music for conc…"
+
+[[outputs]]
+id = "j84tYGo-uS2jvUlDKtadB"
+uri = "file://artifacts/focus-app/public/focus_ambient_loop_2.mp3"
+type = "audio"
+title = "theme default focus ambience"
+description = "Generated music: Original serene five-minute ambient instrumental focus track with soft birdsong, gentle piano, warm pads, peaceful outdoor atmosphere, slow unobtrusive pacing, no vocals, suitable fo…"
