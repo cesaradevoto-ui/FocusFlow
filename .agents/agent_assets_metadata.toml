@@ -6,3 +6,24 @@ id = "T_A2VpJW44-MZkASeWflT"
 uri = "file://attached_assets/generated_audio/music_focus_ambient_loop.mp3"
 type = "audio"
 title = "focus_ambient_loop"
+
+[[outputs]]
+id = "sot_4j2eW07dIgFWIWD6g"
+uri = "file://artifacts/focus-app/public/music_lofi_chill.mp3"
+type = "audio"
+title = "lofi chill beats"
+description = "Generated music: Original mellow lo-fi instrumental loop for focused studying, warm electric piano chords, soft vinyl texture, gentle dusty drums, calm and unobtrusive, no vocals, seamless-feeling ba…"
+
+[[outputs]]
+id = "Boty8LKG5zxJJsvof8AEi"
+uri = "file://artifacts/focus-app/public/music_light_rock_adventure.mp3"
+type = "audio"
+title = "light rock adventure"
+description = "Generated music: Original light upbeat instrumental acoustic rock loop for productive focus, gentle acoustic guitar, restrained brushed drums, optimistic energy without being distracting, no vocals"
+
+[[outputs]]
+id = "WIz-WB6oQVGAuy4_t6CsU"
+uri = "file://artifacts/focus-app/public/music_calm_wind_chimes.mp3"
+type = "audio"
+title = "calm wind chimes"
+description = "Generated music: Original peaceful ambient instrumental loop featuring delicate wind chimes, soft airy pads, subtle meadow atmosphere, slow meditative pacing, calming background music for concentrati…"
