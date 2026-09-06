@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useUser } from "@clerk/react";
 import { useCoins } from "@/contexts/coins";
 import { useTheme } from "@/contexts/theme";
 import { useAmbientMusic } from "@/hooks/useAmbientMusic";
@@ -43,9 +44,14 @@ interface MusicContextValue {
 
 const MusicContext = createContext<MusicContextValue | null>(null);
 
-function readStoredTrackId(): string {
+function storageKey(userId: string) {
+  return `${STORAGE_KEY}:${userId}`;
+}
+
+function readStoredTrackId(userId: string | null): string {
+  if (!userId) return THEME_DEFAULT_ID;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey(userId));
     if (raw) return raw;
   } catch {
     /* localStorage unavailable */
@@ -65,7 +71,13 @@ function resolveFilename(trackId: string, activeTheme: ThemeId): string {
 export function MusicProvider({ children }: { children: ReactNode }) {
   const { ownedItems } = useCoins();
   const { activeTheme } = useTheme();
-  const [activeTrackId, setActiveTrackIdState] = useState<string>(readStoredTrackId);
+  const { isLoaded, user } = useUser();
+  const userId = isLoaded ? user?.id ?? null : null;
+  const [activeTrackId, setActiveTrackIdState] = useState<string>(THEME_DEFAULT_ID);
+
+  useEffect(() => {
+    setActiveTrackIdState(readStoredTrackId(userId));
+  }, [userId]);
 
   // Available tracks: theme default (always) + owned purchased music tracks
   const availableTracks = useMemo<MusicTrack[]>(() => {
@@ -106,16 +118,16 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   );
 
   const { isPlaying, isReady, toggle, pause, volume, setVolume } =
-    useAmbientMusic(activeFilename);
+    useAmbientMusic(activeFilename, userId);
 
   const setActiveTrackId = useCallback((id: string) => {
     setActiveTrackIdState(id);
     try {
-      localStorage.setItem(STORAGE_KEY, id);
+      if (userId) localStorage.setItem(storageKey(userId), id);
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [userId]);
 
   return (
     <MusicContext.Provider

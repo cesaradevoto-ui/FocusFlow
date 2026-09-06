@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db, userDataTable } from "@workspace/db";
-import { awardCoins } from "./coins";
+import { awardCoins, getOrCreateUserData } from "./coins";
+import { getAuthenticatedUserId } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
@@ -9,6 +10,7 @@ const ADMIN_PASSWORD = "12345";
 const AWARD_AMOUNT = 1000;
 
 router.post("/admin/award", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const { password } = req.body ?? {};
 
   if (password !== ADMIN_PASSWORD) {
@@ -16,21 +18,18 @@ router.post("/admin/award", async (req, res): Promise<void> => {
     return;
   }
 
-  await awardCoins(AWARD_AMOUNT);
+  await awardCoins(userId, AWARD_AMOUNT);
   res.json({ awarded: AWARD_AMOUNT });
 });
 
-router.post("/admin/trash", async (_req, res): Promise<void> => {
-  const [existing] = await db.select().from(userDataTable).limit(1);
-  if (!existing) {
-    res.json({ coins: 0 });
-    return;
-  }
+router.post("/admin/trash", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
+  const existing = await getOrCreateUserData(userId);
 
   const [updated] = await db
     .update(userDataTable)
     .set({ coins: 0 })
-    .where(eq(userDataTable.id, existing.id))
+    .where(and(eq(userDataTable.id, existing.id), eq(userDataTable.userId, userId)))
     .returning();
 
   res.json({ coins: updated.coins });

@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq, and, lte, isNull, or, isNotNull } from "drizzle-orm";
 import { db, tasksTable } from "@workspace/db";
+import { getAuthenticatedUserId } from "../middlewares/requireAuth";
 import {
   GetTasksQueryParams,
   GetTasksResponseItem,
@@ -20,13 +21,14 @@ import {
 const router: IRouter = Router();
 
 router.get("/tasks", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const params = GetTasksQueryParams.safeParse(req.query);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
   }
 
-  const conditions = [];
+  const conditions = [eq(tasksTable.userId, userId)];
   if (params.data.completed !== undefined) {
     conditions.push(eq(tasksTable.completed, params.data.completed));
   }
@@ -44,6 +46,7 @@ router.get("/tasks", async (req, res): Promise<void> => {
 });
 
 router.post("/tasks", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const parsed = CreateTaskBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -53,12 +56,13 @@ router.post("/tasks", async (req, res): Promise<void> => {
   const { dueDate, ...rest } = parsed.data;
   const [task] = await db
     .insert(tasksTable)
-    .values({ ...rest, dueDate: dueDate instanceof Date ? dueDate.toISOString().split("T")[0] : dueDate })
+    .values({ ...rest, userId, dueDate: dueDate instanceof Date ? dueDate.toISOString().split("T")[0] : dueDate })
     .returning();
   res.status(201).json(CreateTaskResponse.parse(task));
 });
 
-router.get("/tasks/today", async (_req, res): Promise<void> => {
+router.get("/tasks/today", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const today = new Date().toISOString().split("T")[0];
 
   const tasks = await db
@@ -66,6 +70,7 @@ router.get("/tasks/today", async (_req, res): Promise<void> => {
     .from(tasksTable)
     .where(
       and(
+        eq(tasksTable.userId, userId),
         eq(tasksTable.completed, false),
         or(lte(tasksTable.dueDate, today), isNull(tasksTable.dueDate))
       )
@@ -76,6 +81,7 @@ router.get("/tasks/today", async (_req, res): Promise<void> => {
 });
 
 router.get("/tasks/:id", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const params = GetTaskParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -85,7 +91,7 @@ router.get("/tasks/:id", async (req, res): Promise<void> => {
   const [task] = await db
     .select()
     .from(tasksTable)
-    .where(eq(tasksTable.id, params.data.id));
+    .where(and(eq(tasksTable.id, params.data.id), eq(tasksTable.userId, userId)));
 
   if (!task) {
     res.status(404).json({ error: "Task not found" });
@@ -96,6 +102,7 @@ router.get("/tasks/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/tasks/:id", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const params = UpdateTaskParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -117,7 +124,7 @@ router.patch("/tasks/:id", async (req, res): Promise<void> => {
   const [task] = await db
     .update(tasksTable)
     .set(updateData)
-    .where(eq(tasksTable.id, params.data.id))
+    .where(and(eq(tasksTable.id, params.data.id), eq(tasksTable.userId, userId)))
     .returning();
 
   if (!task) {
@@ -129,6 +136,7 @@ router.patch("/tasks/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/tasks/:id", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const params = DeleteTaskParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -137,7 +145,7 @@ router.delete("/tasks/:id", async (req, res): Promise<void> => {
 
   const [task] = await db
     .delete(tasksTable)
-    .where(eq(tasksTable.id, params.data.id))
+    .where(and(eq(tasksTable.id, params.data.id), eq(tasksTable.userId, userId)))
     .returning();
 
   if (!task) {
@@ -149,6 +157,7 @@ router.delete("/tasks/:id", async (req, res): Promise<void> => {
 });
 
 router.patch("/tasks/:id/complete", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const params = ToggleTaskCompleteParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -166,7 +175,7 @@ router.patch("/tasks/:id/complete", async (req, res): Promise<void> => {
   const [task] = await db
     .update(tasksTable)
     .set({ completed: parsed.data.completed, completedAt })
-    .where(eq(tasksTable.id, params.data.id))
+    .where(and(eq(tasksTable.id, params.data.id), eq(tasksTable.userId, userId)))
     .returning();
 
   if (!task) {

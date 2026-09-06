@@ -1,8 +1,19 @@
+import { type ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu, ShoppingBag, ShieldCheck, Settings, LogOut } from "lucide-react";
 import { useClerk } from "@clerk/react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useCoins } from "@/contexts/coins";
 import { useTheme } from "@/contexts/theme";
 import { DayScene } from "@/components/themes/DayScene";
@@ -40,11 +51,12 @@ const NAV_ITEMS = [
   { name: "Admin", href: "/admin", icon: ShieldCheck },
 ];
 
-export function AppLayout({ children }: { children: React.ReactNode }) {
+export function AppLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { activeTheme } = useTheme();
   const { signOut } = useClerk();
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, '') || "/";
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const logout = () => signOut({ redirectUrl: basePath });
 
   const NavLinks = ({ inSidebar = false }: { inSidebar?: boolean }) => (
@@ -88,7 +100,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <nav className="flex-1">
           <NavLinks inSidebar />
         </nav>
-        <Button variant="ghost" onClick={logout} className="justify-start gap-3 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground">
+        <Button
+          variant="ghost"
+          onClick={() => setLogoutDialogOpen(true)}
+          className="justify-start gap-3 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+        >
           <LogOut className="h-5 w-5" /> Log out
         </Button>
       </aside>
@@ -104,7 +120,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
           <CoinBadge />
-           <Button variant="ghost" size="icon" onClick={logout} className="h-10 w-10" aria-label="Log out">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setLogoutDialogOpen(true)}
+              className="h-10 w-10"
+              aria-label="Log out"
+            >
              <LogOut className="h-5 w-5" />
            </Button>
           <Sheet>
@@ -126,6 +148,20 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+      <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Log out of FocusFlow?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your account data is saved securely. You can sign back in anytime to continue.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay signed in</AlertDialogCancel>
+            <AlertDialogAction onClick={logout}>Log out</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

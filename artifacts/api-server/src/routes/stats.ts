@@ -2,17 +2,19 @@ import { Router, type IRouter } from "express";
 import { eq, and, gte, lte, sql } from "drizzle-orm";
 import { db, tasksTable, focusSessionsTable } from "@workspace/db";
 import { GetTodayStatsResponse, GetWeeklyStatsResponseItem } from "@workspace/api-zod";
+import { getAuthenticatedUserId } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
-router.get("/stats/today", async (_req, res): Promise<void> => {
+router.get("/stats/today", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
   const todayEnd = new Date();
   todayEnd.setHours(23, 59, 59, 999);
 
   // Tasks stats for today (due today or completed today)
-  const allTasks = await db.select().from(tasksTable);
+  const allTasks = await db.select().from(tasksTable).where(eq(tasksTable.userId, userId));
   const todayDate = new Date().toISOString().split("T")[0];
 
   const tasksTotal = allTasks.filter(
@@ -29,6 +31,7 @@ router.get("/stats/today", async (_req, res): Promise<void> => {
     .from(focusSessionsTable)
     .where(
       and(
+        eq(focusSessionsTable.userId, userId),
         eq(focusSessionsTable.completed, true),
         eq(focusSessionsTable.type, "focus"),
         gte(focusSessionsTable.startedAt, todayStart),
@@ -48,6 +51,7 @@ router.get("/stats/today", async (_req, res): Promise<void> => {
     .from(focusSessionsTable)
     .where(
       and(
+        eq(focusSessionsTable.userId, userId),
         eq(focusSessionsTable.completed, true),
         eq(focusSessionsTable.type, "focus")
       )
@@ -84,7 +88,8 @@ router.get("/stats/today", async (_req, res): Promise<void> => {
   );
 });
 
-router.get("/stats/weekly", async (_req, res): Promise<void> => {
+router.get("/stats/weekly", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
   sevenDaysAgo.setHours(0, 0, 0, 0);
@@ -99,6 +104,7 @@ router.get("/stats/weekly", async (_req, res): Promise<void> => {
     .from(focusSessionsTable)
     .where(
       and(
+        eq(focusSessionsTable.userId, userId),
         eq(focusSessionsTable.completed, true),
         eq(focusSessionsTable.type, "focus"),
         gte(focusSessionsTable.startedAt, sevenDaysAgo)
@@ -115,6 +121,7 @@ router.get("/stats/weekly", async (_req, res): Promise<void> => {
     .from(tasksTable)
     .where(
       and(
+        eq(tasksTable.userId, userId),
         eq(tasksTable.completed, true),
         gte(tasksTable.completedAt, sevenDaysAgo)
       )

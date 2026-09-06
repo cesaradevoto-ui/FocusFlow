@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useUser } from "@clerk/react";
 import { useCoins } from "@/contexts/coins";
 import { THEME_ITEM_IDS, type ThemeId } from "@/lib/shopItems";
 
@@ -13,9 +14,14 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function readStoredTheme(): ThemeId {
+function storageKey(userId: string) {
+  return `${STORAGE_KEY}:${userId}`;
+}
+
+function readStoredTheme(userId: string | null): ThemeId {
+  if (!userId) return "day";
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey(userId));
     if (raw === "day" || raw === "nature" || raw === "space") return raw;
   } catch {
     /* localStorage unavailable */
@@ -25,7 +31,15 @@ function readStoredTheme(): ThemeId {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { ownedItems, isLoading } = useCoins();
-  const [activeTheme, setActiveThemeState] = useState<ThemeId>(readStoredTheme);
+  const { isLoaded, user } = useUser();
+  const userId = isLoaded ? user?.id ?? null : null;
+  const [activeTheme, setActiveThemeState] = useState<ThemeId>("day");
+
+  // Providers remain mounted when Clerk switches accounts, so rehydrate rather
+  // than allowing the previous account's in-memory selection to leak through.
+  useEffect(() => {
+    setActiveThemeState(readStoredTheme(userId));
+  }, [userId]);
 
   const ownsTheme = useCallback(
     (theme: ThemeId) => theme === "day" || ownedItems.includes(THEME_ITEM_IDS[theme]),
@@ -37,12 +51,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       if (!ownsTheme(theme)) return;
       setActiveThemeState(theme);
       try {
-        localStorage.setItem(STORAGE_KEY, theme);
+        if (userId) localStorage.setItem(storageKey(userId), theme);
       } catch {
         /* ignore */
       }
     },
-    [ownsTheme]
+    [ownsTheme, userId]
   );
 
   // If ownership data loads and the stored theme isn't owned, fall back to day.
@@ -50,12 +64,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (!isLoading && !ownsTheme(activeTheme)) {
       setActiveThemeState("day");
       try {
-        localStorage.setItem(STORAGE_KEY, "day");
+        if (userId) localStorage.setItem(storageKey(userId), "day");
       } catch {
         /* ignore */
       }
     }
-  }, [isLoading, activeTheme, ownsTheme]);
+  }, [isLoading, activeTheme, ownsTheme, userId]);
 
   return (
     <ThemeContext.Provider value={{ activeTheme, setActiveTheme, ownsTheme }}>

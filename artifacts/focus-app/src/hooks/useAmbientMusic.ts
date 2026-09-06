@@ -3,9 +3,14 @@ import { useState, useRef, useCallback, useEffect } from "react";
 const DEFAULT_VOLUME = 0.4;
 const VOLUME_STORAGE_KEY = "focusflow-music-volume";
 
-function readStoredVolume(): number {
+function storageKey(userId: string) {
+  return `${VOLUME_STORAGE_KEY}:${userId}`;
+}
+
+function readStoredVolume(userId: string | null): number {
+  if (!userId) return DEFAULT_VOLUME;
   try {
-    const stored = localStorage.getItem(VOLUME_STORAGE_KEY);
+    const stored = localStorage.getItem(storageKey(userId));
     if (stored !== null) {
       const parsed = Number(stored);
       if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) return parsed;
@@ -27,10 +32,10 @@ function buildTrackUrl(filename: string): string {
  *
  * To swap in real audio: drop files into public/ and update the filename passed here.
  */
-export function useAmbientMusic(filename: string) {
+export function useAmbientMusic(filename: string, userId: string | null) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [volume, setVolumeState] = useState(readStoredVolume);
+  const [volume, setVolumeState] = useState(DEFAULT_VOLUME);
 
   // Keep stable refs so effect callbacks can read current values without stale closure
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -39,6 +44,12 @@ export function useAmbientMusic(filename: string) {
 
   isPlayingRef.current = isPlaying;
   volumeRef.current = volume;
+
+  // Reset to a safe default while Clerk is loading, then restore the newly
+  // selected account's preference whenever the active user changes.
+  useEffect(() => {
+    setVolumeState(readStoredVolume(userId));
+  }, [userId]);
 
   // Recreate audio element whenever filename changes
   useEffect(() => {
@@ -123,11 +134,11 @@ export function useAmbientMusic(filename: string) {
     const clamped = Math.max(0, Math.min(1, v));
     setVolumeState(clamped);
     try {
-      localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped));
+      if (userId) localStorage.setItem(storageKey(userId), String(clamped));
     } catch {
       /* localStorage unavailable */
     }
-  }, []);
+  }, [userId]);
 
   return { isPlaying, isReady, toggle, pause, volume, setVolume };
 }

@@ -1,3 +1,3 @@
 # Memory Index
 
-- [Coins/shop pipeline](coins-shop-pipeline.md) — after touching lib/api-spec/openapi.yaml run codegen in lib/api-spec; new Drizzle tables need `pnpm run push` in lib/db or routes 500.
+- [Coins/shop pipeline](coins-shop-pipeline.md) — API spec changes need codegen; DB schema changes need sync, but never accept a destructive Drizzle prompt without inspecting the live schema.

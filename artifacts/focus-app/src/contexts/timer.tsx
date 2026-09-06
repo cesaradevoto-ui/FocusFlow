@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from "react";
+import { useUser } from "@clerk/react";
 import { useCreateSession, useUpdateSession } from "@workspace/api-client-react";
 import { useCoins } from "@/contexts/coins";
 
@@ -41,7 +42,38 @@ const DEFAULT_DURATIONS: Record<SessionType, number> = {
   long_break: 15 * 60,
 };
 
+function storageKey(userId: string) {
+  return `${STORAGE_KEY}:${userId}`;
+}
+
+function isPersistedTimer(value: unknown): value is PersistedTimer {
+  if (!value || typeof value !== "object") return false;
+  const timer = value as Partial<PersistedTimer>;
+  const validState = ["idle", "running", "paused", "finished"].includes(timer.timerState ?? "");
+  const validType = ["focus", "short_break", "long_break"].includes(timer.sessionType ?? "");
+  const durations = timer.durationMap;
+  const validDurations =
+    !!durations &&
+    ["focus", "short_break", "long_break"].every(
+      (type) => Number.isFinite(durations[type as SessionType]) && durations[type as SessionType] >= 0
+    );
+  return (
+    validState &&
+    validType &&
+    typeof timer.timeLeft === "number" &&
+    Number.isFinite(timer.timeLeft) &&
+    timer.timeLeft >= 0 &&
+    validDurations &&
+    (timer.selectedTaskId === null || typeof timer.selectedTaskId === "number") &&
+    (timer.currentSessionId === null || typeof timer.currentSessionId === "number") &&
+    (timer.endTime === null || typeof timer.endTime === "number") &&
+    typeof timer.updatedAt === "number"
+  );
+}
+
 export function TimerProvider({ children }: { children: ReactNode }) {
+  const { isLoaded, user } = useUser();
+  const userId = isLoaded ? user?.id ?? null : null;
   const [sessionType, setSessionTypeState] = useState<SessionType>("focus");
   const [durationMap, setDurationMap] = useState<Record<SessionType, number>>(DEFAULT_DURATIONS);
   const [timerState, setTimerState] = useState<TimerState>("idle");
@@ -55,14 +87,21 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   const intervalRef = useRef<number | null>(null);
   const lastTickRef = useRef<number | null>(null);
-  const hasRestoredRef = useRef(false);
   const currentSessionIdRef = useRef<number | null>(null);
+  const userIdRef = useRef<string | null>(userId);
+  const startTickerRef = useRef<(startingTimeLeft?: number, shouldPersist?: boolean) => void>(() => {});
+  const [hydratedUserId, setHydratedUserId] = useState<string | null>(null);
 
   useEffect(() => {
     currentSessionIdRef.current = currentSessionId;
   }, [currentSessionId]);
 
+  useEffect(() => {
+    userIdRef.current = userId;
+  }, [userId]);
+
   const persist = useCallback((state: TimerState, time: number, endTime: number | null) => {
+    if (!userId || hydratedUserId !== userId) return;
     const payload: PersistedTimer = {
       timerState: state,
       sessionType,
@@ -74,11 +113,11 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       updatedAt: Date.now(),
     };
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem(storageKey(userId), JSON.stringify(payload));
     } catch {
       // ignore storage errors
     }
-  }, [sessionType, durationMap, selectedTaskId, currentSessionId]);
+  }, [sessionType, durationMap, selectedTaskId, currentSessionId, userId, hydratedUserId]);
 
   const clearTicker = useCallback(() => {
     if (intervalRef.current) {
@@ -108,11 +147,11 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     persist("finished", 0, null);
   }, [clearTicker, updateSession, persist, refreshCoins]);
 
-  const startTicker = useCallback((startingTimeLeft?: number) => {
+  const startTicker = useCallback((startingTimeLeft?: number, shouldPersist = true) => {
     const initial = startingTimeLeft ?? timeLeft;
     const endTime = Date.now() + initial * 1000;
 
-    persist("running", initial, endTime);
+    if (shouldPersist) persist("running", initial, endTime);
     setTimerState("running");
 
     lastTickRef.current = Date.now();
@@ -131,15 +170,30 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     }, 1000);
   }, [timeLeft, persist, finishTimer]);
 
-  // Restore from localStorage on mount
   useEffect(() => {
-    if (hasRestoredRef.current) return;
-    hasRestoredRef.current = true;
+    startTickerRef.current = startTicker;
+  }, [startTicker]);
+
+  // Rehydrate on each Clerk account change. Clear in-memory and interval state
+  // first so one account can never continue another account's timer.
+  useEffect(() => {
+    clearTicker();
+    setHydratedUserId(null);
+    setSessionTypeState("focus");
+    setDurationMap(DEFAULT_DURATIONS);
+    setTimerState("idle");
+    setTimeLeft(DEFAULT_DURATIONS.focus);
+    setSelectedTaskId(null);
+    setCurrentSessionId(null);
+    currentSessionIdRef.current = null;
+
+    if (!userId) return;
 
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey(userId));
       if (!raw) return;
-      const persisted: PersistedTimer = JSON.parse(raw);
+      const persisted: unknown = JSON.parse(raw);
+      if (!isPersistedTimer(persisted)) return;
       const now = Date.now();
       if (now - persisted.updatedAt > 24 * 60 * 60 * 1000) return;
 
@@ -147,16 +201,16 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       setDurationMap(persisted.durationMap);
       setSelectedTaskId(persisted.selectedTaskId);
       setCurrentSessionId(persisted.currentSessionId);
+      currentSessionIdRef.current = persisted.currentSessionId;
 
       if (persisted.timerState === "running" && persisted.endTime) {
         const remaining = Math.max(0, Math.ceil((persisted.endTime - now) / 1000));
         setTimeLeft(remaining);
         if (remaining > 0) {
-          startTicker(remaining);
+          startTickerRef.current(remaining, false);
         } else {
           setTimerState("finished");
           setTimeLeft(0);
-          persist("finished", 0, null);
         }
       } else {
         setTimerState(persisted.timerState);
@@ -164,12 +218,14 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       }
     } catch {
       // ignore corrupted storage
+    } finally {
+      setHydratedUserId(userId);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [userId, clearTicker]);
 
   const startTimer = useCallback(() => {
     if (timerState === "idle" || timerState === "finished") {
+      const initiatingUserId = userId;
       createSession.mutate(
         {
           data: {
@@ -180,7 +236,10 @@ export function TimerProvider({ children }: { children: ReactNode }) {
         },
         {
           onSuccess: (session) => {
+            // Ignore a session created before Clerk changed accounts.
+            if (userIdRef.current !== initiatingUserId) return;
             setCurrentSessionId(session.id);
+            currentSessionIdRef.current = session.id;
             setTimeLeft(durationMap[sessionType]);
             startTicker(durationMap[sessionType]);
           },
@@ -189,7 +248,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     } else if (timerState === "paused") {
       startTicker();
     }
-  }, [timerState, sessionType, durationMap, selectedTaskId, createSession, startTicker]);
+  }, [timerState, sessionType, durationMap, selectedTaskId, createSession, startTicker, userId]);
 
   const pauseTimer = useCallback(() => {
     clearTicker();

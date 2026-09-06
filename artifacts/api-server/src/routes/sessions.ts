@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { db, focusSessionsTable, tasksTable } from "@workspace/db";
+import { getAuthenticatedUserId } from "../middlewares/requireAuth";
 import {
   CreateSessionBody,
   CreateSessionResponse,
@@ -14,7 +15,8 @@ import { awardCoins } from "./coins";
 
 const router: IRouter = Router();
 
-router.get("/sessions", async (_req, res): Promise<void> => {
+router.get("/sessions", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const sessions = await db
     .select({
       id: focusSessionsTable.id,
@@ -27,28 +29,42 @@ router.get("/sessions", async (_req, res): Promise<void> => {
       completedAt: focusSessionsTable.completedAt,
     })
     .from(focusSessionsTable)
-    .leftJoin(tasksTable, eq(focusSessionsTable.taskId, tasksTable.id))
+    .leftJoin(tasksTable, and(eq(focusSessionsTable.taskId, tasksTable.id), eq(tasksTable.userId, userId)))
+    .where(eq(focusSessionsTable.userId, userId))
     .orderBy(desc(focusSessionsTable.startedAt));
 
   res.json(sessions.map((s) => GetSessionsResponseItem.parse(s)));
 });
 
 router.post("/sessions", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const parsed = CreateSessionBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
 
+  if (parsed.data.taskId) {
+    const [task] = await db
+      .select({ id: tasksTable.id })
+      .from(tasksTable)
+      .where(and(eq(tasksTable.id, parsed.data.taskId), eq(tasksTable.userId, userId)));
+    if (!task) {
+      res.status(404).json({ error: "Task not found" });
+      return;
+    }
+  }
+
   const [session] = await db
     .insert(focusSessionsTable)
-    .values(parsed.data)
+    .values({ ...parsed.data, userId })
     .returning();
 
   res.status(201).json(CreateSessionResponse.parse({ ...session, taskTitle: null }));
 });
 
-router.get("/sessions/recent", async (_req, res): Promise<void> => {
+router.get("/sessions/recent", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const sessions = await db
     .select({
       id: focusSessionsTable.id,
@@ -61,8 +77,8 @@ router.get("/sessions/recent", async (_req, res): Promise<void> => {
       completedAt: focusSessionsTable.completedAt,
     })
     .from(focusSessionsTable)
-    .leftJoin(tasksTable, eq(focusSessionsTable.taskId, tasksTable.id))
-    .where(eq(focusSessionsTable.completed, true))
+    .leftJoin(tasksTable, and(eq(focusSessionsTable.taskId, tasksTable.id), eq(tasksTable.userId, userId)))
+    .where(and(eq(focusSessionsTable.userId, userId), eq(focusSessionsTable.completed, true)))
     .orderBy(desc(focusSessionsTable.startedAt))
     .limit(10);
 
@@ -70,6 +86,7 @@ router.get("/sessions/recent", async (_req, res): Promise<void> => {
 });
 
 router.patch("/sessions/:id", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
   const params = UpdateSessionParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -91,7 +108,7 @@ router.patch("/sessions/:id", async (req, res): Promise<void> => {
   const [existing] = await db
     .select({ completed: focusSessionsTable.completed })
     .from(focusSessionsTable)
-    .where(eq(focusSessionsTable.id, params.data.id));
+    .where(and(eq(focusSessionsTable.id, params.data.id), eq(focusSessionsTable.userId, userId)));
 
   if (!existing) {
     res.status(404).json({ error: "Session not found" });
@@ -101,7 +118,7 @@ router.patch("/sessions/:id", async (req, res): Promise<void> => {
   const [session] = await db
     .update(focusSessionsTable)
     .set(updateData)
-    .where(eq(focusSessionsTable.id, params.data.id))
+    .where(and(eq(focusSessionsTable.id, params.data.id), eq(focusSessionsTable.userId, userId)))
     .returning();
 
   if (!session) {
@@ -111,7 +128,7 @@ router.patch("/sessions/:id", async (req, res): Promise<void> => {
 
   // Award coins only on the transition to completed (idempotent)
   if (!existing.completed && session.completed && session.completedAt && session.type === "focus") {
-    await awardCoins(Math.floor(session.durationMinutes / 5));
+    await awardCoins(userId, Math.floor(session.durationMinutes / 5));
   }
 
   // Fetch task title if linked
@@ -120,7 +137,7 @@ router.patch("/sessions/:id", async (req, res): Promise<void> => {
     const [task] = await db
       .select({ title: tasksTable.title })
       .from(tasksTable)
-      .where(eq(tasksTable.id, session.taskId));
+      .where(and(eq(tasksTable.id, session.taskId), eq(tasksTable.userId, userId)));
     taskTitle = task?.title ?? null;
   }
 
