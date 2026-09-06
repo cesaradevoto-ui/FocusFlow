@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu, ShoppingBag, ShieldCheck, Settings } from "lucide-react";
+import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu, ShoppingBag, ShieldCheck, Settings, LogOut } from "lucide-react";
+import { useClerk } from "@clerk/react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useCoins } from "@/contexts/coins";
@@ -29,7 +30,7 @@ function CoinBadge() {
 }
 
 const NAV_ITEMS = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
+  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Tasks", href: "/tasks", icon: CheckSquare },
   { name: "Focus Timer", href: "/timer", icon: Timer },
   { name: "Schedule", href: "/schedule", icon: CalendarIcon },
@@ -42,6 +43,9 @@ const NAV_ITEMS = [
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { activeTheme } = useTheme();
+  const { signOut } = useClerk();
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, '') || "/";
+  const logout = () => signOut({ redirectUrl: basePath });
 
   const NavLinks = ({ inSidebar = false }: { inSidebar?: boolean }) => (
     <div className="flex flex-col gap-1">
@@ -84,6 +88,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <nav className="flex-1">
           <NavLinks inSidebar />
         </nav>
+        <Button variant="ghost" onClick={logout} className="justify-start gap-3 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground">
+          <LogOut className="h-5 w-5" /> Log out
+        </Button>
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
@@ -97,6 +104,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
           <CoinBadge />
+           <Button variant="ghost" size="icon" onClick={logout} className="h-10 w-10" aria-label="Log out">
+             <LogOut className="h-5 w-5" />
+           </Button>
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="h-10 w-10">

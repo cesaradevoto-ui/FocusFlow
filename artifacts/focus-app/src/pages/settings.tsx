@@ -19,7 +19,7 @@ export default function SettingsPage() {
   } = useMusic();
 
   const activeTrack = availableTracks.find((track) => track.id === activeTrackId) ?? availableTracks[0];
-  const volumePercent = Math.round(volume * 100);
+  const volumePercent = Math.round(volume * 200);
 
   return (
     <motion.div
@@ -32,7 +32,7 @@ export default function SettingsPage() {
           <SettingsIcon className="h-7 w-7 text-primary" />
           Settings
         </h1>
-        <p className="text-muted-foreground">Customize your FocusFlow experience.</p>
+        <p className="text-muted-foreground">Customize your FocusFlow experience.</p> 
       </div>
 
       <Card className="border-border/50 shadow-sm">
@@ -52,7 +52,7 @@ export default function SettingsPage() {
               disabled={!musicReady}
               aria-label={musicPlaying ? "Pause ambient music" : "Play ambient music"}
             >
-              {musicPlaying ? <Music2 className="h-4 w-4" /> : <Music className="h-4 w-4" />}
+              {musicPlaying ? <  Music2 className="h-4 w-4" /> : <Music className="h-4 w-4" />}
               {musicPlaying ? "Pause music" : "Play music"}
             </Button>
             <Select value={activeTrackId} onValueChange={setActiveTrackId}>
@@ -82,8 +82,8 @@ export default function SettingsPage() {
             <Slider
               value={[volumePercent]}
               onValueChange={(values) => setVolume((values[0] ?? 0) / 100)}
-              min={0}
-              max={100}
+              min={0} 
+              max={50}
               step={1}
               aria-label="Music volume"
             />
