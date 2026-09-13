@@ -149,6 +149,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
         {/* Main Content */}
         <main className="flex-1 p-4 md:p-8 lg:p-10 max-w-5xl mx-auto w-full">
           {children}
+          {isDashboard && (
+            <div
+              className="min-h-[100dvh]"
+              aria-hidden="true"
+              data-testid="dashboard-background-view"
+            />
+          )}
         </main>
       </div>
       <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
