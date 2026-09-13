@@ -1,6 +1,7 @@
 import { UserRound } from "lucide-react";
 import Shop from "@/pages/shop";
 import SettingsPage from "@/pages/settings";
+import Restrictions from "@/pages/restrictions";
 
 export default function Account() {
   return (
@@ -11,12 +12,13 @@ export default function Account() {
           Account
         </h1>
         <p className="text-muted-foreground">
-          Manage your rewards, themes, music, and FocusFlow preferences.
+          Manage your rewards, themes, music, restrictions, and FocusFlow preferences.
         </p>
       </div>
 
       <Shop />
       <SettingsPage />
+      <Restrictions />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Timer, Calendar as CalendarIcon, Shield, Menu, ShieldCheck, LogOut, UserRound, Focus as FocusIcon, MessageCircle, Clock3 } from "lucide-react";
+import { LayoutDashboard, Timer, Calendar as CalendarIcon, Menu, ShieldCheck, LogOut, UserRound, Focus as FocusIcon, MessageCircle, Clock3 } from "lucide-react";
 import { useClerk } from "@clerk/react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -73,7 +73,6 @@ const NAV_ITEMS = [
   { name: "Focus", href: "/focus", icon: FocusIcon },
   { name: "Schedule", href: "/schedule", icon: CalendarIcon },
   { name: "Assistant", href: "/assistant", icon: MessageCircle },
-  { name: "Restrictions", href: "/restrictions", icon: Shield },
   { name: "Account", href: "/account", icon: UserRound },
   { name: "Admin", href: "/admin", icon: ShieldCheck },
 ];
@@ -109,7 +108,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div className="flex flex-col gap-1">
       {NAV_ITEMS.map((item) => {
         const isActive = item.href === "/account"
-          ? ["/account", "/shop", "/settings"].includes(location)
+          ? ["/account", "/shop", "/settings", "/restrictions"].includes(location)
           : item.href === "/focus"
             ? ["/focus", "/tasks", "/timer"].includes(location)
           : location === item.href;

@@ -85,11 +85,11 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const updateSession = useUpdateSession();
   const { refreshCoins } = useCoins();
 
-  const intervalRef = useRef<number | null>(null);
-  const lastTickRef = useRef<number | null>(null);
+  const tickerRef = useRef<number | null>(null);
+  const endTimeRef = useRef<number | null>(null);
   const currentSessionIdRef = useRef<number | null>(null);
   const userIdRef = useRef<string | null>(userId);
-  const startTickerRef = useRef<(startingTimeLeft?: number, shouldPersist?: boolean) => void>(() => {});
+  const startTickerRef = useRef<(startingTimeLeft?: number, shouldPersist?: boolean, targetEndTime?: number) => void>(() => {});
   const [hydratedUserId, setHydratedUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -120,16 +120,17 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   }, [sessionType, durationMap, selectedTaskId, currentSessionId, userId, hydratedUserId]);
 
   const clearTicker = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
+    if (tickerRef.current) {
+      clearTimeout(tickerRef.current);
+      tickerRef.current = null;
     }
-    lastTickRef.current = null;
   }, []);
 
   const finishTimer = useCallback(() => {
     clearTicker();
+    endTimeRef.current = null;
     setTimerState("finished");
+    setTimeLeft(0);
     const sessionId = currentSessionIdRef.current;
     if (sessionId) {
       updateSession.mutate(
@@ -147,28 +148,33 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     persist("finished", 0, null);
   }, [clearTicker, updateSession, persist, refreshCoins]);
 
-  const startTicker = useCallback((startingTimeLeft?: number, shouldPersist = true) => {
+  const startTicker = useCallback((startingTimeLeft?: number, shouldPersist = true, targetEndTime?: number) => {
+    clearTicker();
     const initial = startingTimeLeft ?? timeLeft;
-    const endTime = Date.now() + initial * 1000;
+    const endTime = targetEndTime ?? Date.now() + initial * 1000;
+    endTimeRef.current = endTime;
 
     if (shouldPersist) persist("running", initial, endTime);
     setTimerState("running");
 
-    lastTickRef.current = Date.now();
-    intervalRef.current = window.setInterval(() => {
-      const now = Date.now();
-      const delta = Math.floor((now - (lastTickRef.current || now)) / 1000);
-      lastTickRef.current = now;
+    const tick = () => {
+      const remainingMs = Math.max(0, endTime - Date.now());
+      const next = Math.ceil(remainingMs / 1000);
+      setTimeLeft((previous) => previous === next ? previous : next);
+      if (next === 0) {
+        finishTimer();
+        return;
+      }
 
-      setTimeLeft((prev) => {
-        const next = Math.max(0, prev - delta);
-        if (next === 0) {
-          finishTimer();
-        }
-        return next;
-      });
-    }, 1000);
-  }, [timeLeft, persist, finishTimer]);
+      // Schedule the next redraw at the exact boundary where the displayed
+      // whole-second value changes. A late callback still derives the correct
+      // value from the fixed deadline instead of accumulating drift.
+      const untilNextBoundary = remainingMs - (next - 1) * 1000;
+      tickerRef.current = window.setTimeout(tick, Math.max(16, untilNextBoundary + 1));
+    };
+
+    tick();
+  }, [timeLeft, persist, finishTimer, clearTicker]);
 
   useEffect(() => {
     startTickerRef.current = startTicker;
@@ -207,7 +213,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
         const remaining = Math.max(0, Math.ceil((persisted.endTime - now) / 1000));
         setTimeLeft(remaining);
         if (remaining > 0) {
-          startTickerRef.current(remaining, false);
+          startTickerRef.current(remaining, false, persisted.endTime);
         } else {
           setTimerState("finished");
           setTimeLeft(0);
@@ -251,13 +257,19 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   }, [timerState, sessionType, durationMap, selectedTaskId, createSession, startTicker, userId]);
 
   const pauseTimer = useCallback(() => {
+    const remaining = endTimeRef.current
+      ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
+      : timeLeft;
     clearTicker();
+    endTimeRef.current = null;
     setTimerState("paused");
-    persist("paused", timeLeft, null);
+    setTimeLeft(remaining);
+    persist("paused", remaining, null);
   }, [clearTicker, timeLeft, persist]);
 
   const stopTimer = useCallback(() => {
     clearTicker();
+    endTimeRef.current = null;
     setTimerState("idle");
     setTimeLeft(durationMap[sessionType]);
     setCurrentSessionId(null);

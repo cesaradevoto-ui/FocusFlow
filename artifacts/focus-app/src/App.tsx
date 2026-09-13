@@ -17,7 +17,6 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import Dashboard from '@/pages/dashboard';
 import FocusPage from '@/pages/focus';
 import Schedule from '@/pages/schedule';
-import Restrictions from '@/pages/restrictions';
 import Assistant from '@/pages/assistant';
 import Account from '@/pages/account';
 import Admin from '@/pages/admin';
@@ -192,7 +191,7 @@ function SignedInApp() {
           <Route path="/tasks" component={FocusPage} /><Route path="/timer" component={FocusPage} />
           <Route path="/schedule" component={Schedule} />
           <Route path="/assistant" component={Assistant} />
-          <Route path="/restrictions" component={Restrictions} />
+          <Route path="/restrictions" component={Account} />
           <Route path="/account" component={Account} />
           <Route path="/shop" component={Account} /><Route path="/settings" component={Account} />
           <Route path="/admin" component={Admin} /><Route component={NotFound} />
