@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { useAuth } from "@clerk/react";
 import { useSendAssistantMessage } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -31,9 +32,9 @@ type Message = {
 };
 
 const SUGGESTED_PROMPTS = [
-  "Help me break down a large project into smaller tasks.",
-  "I am feeling overwhelmed. How should I prioritize my day?",
-  "Suggest a good schedule for a deep work session.",
+  "Show me my incomplete tasks and help me prioritize them.",
+  "Add a high-priority task for tomorrow.",
+  "Schedule a deep work block on weekday mornings.",
 ];
 
 export default function AssistantPage() {
@@ -61,6 +62,7 @@ function AssistantChat({ userId }: { userId: string }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sendingRef = useRef(false);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const sendAssistantMessage = useSendAssistantMessage();
 
@@ -147,6 +149,12 @@ function AssistantChat({ userId }: { userId: string }) {
       const response = await sendAssistantMessage.mutateAsync({
         data: { messages: messagesToSend },
       });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["tasks"] }),
+        queryClient.invalidateQueries({ queryKey: ["today-tasks"] }),
+        queryClient.invalidateQueries({ queryKey: ["today-stats"] }),
+        queryClient.invalidateQueries({ queryKey: ["schedule-blocks"] }),
+      ]);
       setMessages((prev) => [
         ...prev,
         { role: "assistant" as const, content: response.content },
@@ -195,7 +203,7 @@ function AssistantChat({ userId }: { userId: string }) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Focus Assistant</h1>
           <p className="text-muted-foreground text-sm">
-            Ask for advice on planning, breaking down tasks, or staying focused.
+            Ask for advice or let the assistant update your tasks and schedule.
           </p>
         </div>
         {messages.length > 0 && (
@@ -238,8 +246,8 @@ function AssistantChat({ userId }: { userId: string }) {
 
       <div className="flex-1 flex min-h-0 flex-col overflow-hidden border-y border-border bg-card">
         <div className="bg-muted/40 p-3 border-b border-border text-xs text-muted-foreground text-center">
-          History is saved locally on this device. The AI may make mistakes. It
-          provides advice only and cannot view or modify your tasks directly.
+          History is saved locally on this device. The AI may make mistakes.
+          Deleting tasks or schedule blocks always requires your confirmation.
         </div>
 
         <div
@@ -256,8 +264,8 @@ function AssistantChat({ userId }: { userId: string }) {
                   How can I help you focus today?
                 </h2>
                 <p className="text-muted-foreground">
-                  I can help you break down complex projects, prioritize your
-                  tasks, or suggest a daily routine.
+                  I can help plan your day and directly manage your FocusFlow
+                  tasks and recurring schedule blocks.
                 </p>
               </div>
               <div className="flex flex-col gap-2 w-full max-w-md">
