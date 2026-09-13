@@ -3,7 +3,6 @@ import { useClerk, useUser } from "@clerk/react";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Palette, Settings, Shield, UserRound, UserCog } from "lucide-react";
 import Shop from "@/pages/shop";
 import SettingsPage from "@/pages/settings";
@@ -80,27 +79,51 @@ export default function Account() {
         </p>
       </div>
 
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-xl p-1 sm:grid-cols-4">
-          <TabsTrigger value="cosmetics" className="gap-2 rounded-lg py-2.5">
+      <div className="space-y-6">
+        <div className="grid h-auto w-full grid-cols-2 gap-1 rounded-xl bg-muted p-1 sm:grid-cols-4" role="tablist" aria-label="Account sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "cosmetics"}
+            onClick={() => handleTabChange("cosmetics")}
+            className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${activeTab === "cosmetics" ? "bg-background text-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}
+          >
             <Palette className="h-4 w-4" /> Cosmetics
-          </TabsTrigger>
-          <TabsTrigger value="settings" className="gap-2 rounded-lg py-2.5">
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "settings"}
+            onClick={() => handleTabChange("settings")}
+            className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${activeTab === "settings" ? "bg-background text-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}
+          >
             <Settings className="h-4 w-4" /> Settings
-          </TabsTrigger>
-          <TabsTrigger value="restrictions" className="gap-2 rounded-lg py-2.5">
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "restrictions"}
+            onClick={() => handleTabChange("restrictions")}
+            className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${activeTab === "restrictions" ? "bg-background text-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}
+          >
             <Shield className="h-4 w-4" /> Restrictions
-          </TabsTrigger>
-          <TabsTrigger value="info" className="gap-2 rounded-lg py-2.5">
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "info"}
+            onClick={() => handleTabChange("info")}
+            className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${activeTab === "info" ? "bg-background text-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}
+          >
             <UserRound className="h-4 w-4" /> Account Info
-          </TabsTrigger>
-        </TabsList>
+          </button>
+        </div>
 
-        <TabsContent value="cosmetics"><Shop /></TabsContent>
-        <TabsContent value="settings"><SettingsPage /></TabsContent>
-        <TabsContent value="restrictions"><Restrictions /></TabsContent>
-        <TabsContent value="info"><AccountInfo /></TabsContent>
-      </Tabs>
+        {activeTab === "cosmetics" && <Shop />}
+        {activeTab === "settings" && <SettingsPage />}
+        {activeTab === "restrictions" && <Restrictions />}
+        {activeTab === "info" && <AccountInfo />}
+      </div>
     </div>
   );
 }
