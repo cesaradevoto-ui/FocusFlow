@@ -56,6 +56,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { signOut } = useClerk();
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, '') || "/";
   const isDashboard = location === "/dashboard";
+  const isAssistant = location === "/assistant";
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const [backgroundShowcase, setBackgroundShowcase] = useState(false);
   const backgroundViewRef = useRef<HTMLDivElement>(null);
@@ -165,7 +166,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 p-4 md:p-8 lg:p-10 max-w-5xl mx-auto w-full">
+        <main className={`flex-1 w-full ${isAssistant ? "max-w-none p-0" : "p-4 md:p-8 lg:p-10 max-w-5xl mx-auto"}`}>
           {children}
           {isDashboard && (
             <div
