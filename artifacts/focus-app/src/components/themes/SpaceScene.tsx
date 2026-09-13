@@ -8,7 +8,7 @@ import evaAstronautUrl from "@/assets/themes/eva-astronaut.png";
  * the avatar visible through the window. "Go for a spacewalk" toggles an
  * animated EVA with the astronaut floating on a tether (no pet).
  */
-export function SpaceScene() {
+export function SpaceScene({ showcase = false }: { showcase?: boolean }) {
   const [spacewalking, setSpacewalking] = useState(false);
 
   return (
@@ -21,7 +21,7 @@ export function SpaceScene() {
         <img
           src={spaceSceneUrl}
           alt=""
-          className="absolute inset-0 w-full h-full object-cover scene-kenburns"
+          className={`absolute inset-0 w-full h-full object-cover transition-transform duration-700 ${showcase ? "" : "scene-kenburns"}`}
           draggable={false}
         />
 
@@ -53,8 +53,10 @@ export function SpaceScene() {
         )}
 
         {/* soft veil so app content stays readable */}
-        <div className="absolute inset-0 bg-background/55 backdrop-blur-[1.5px]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/35 via-transparent to-background/30" />
+        <div className={`absolute inset-0 transition-opacity duration-700 ${showcase ? "opacity-0" : "opacity-100"}`}>
+          <div className="absolute inset-0 bg-background/55 backdrop-blur-[1.5px]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/35 via-transparent to-background/30" />
+        </div>
       </div>
 
       {/* Spacewalk toggle (interactive, so outside the pointer-events-none layer) */}

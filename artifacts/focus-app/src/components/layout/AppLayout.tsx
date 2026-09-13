@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { LayoutDashboard, Timer, Calendar as CalendarIcon, Shield, Menu, ShieldCheck, LogOut, UserRound, Focus as FocusIcon } from "lucide-react";
 import { useClerk } from "@clerk/react";
@@ -20,11 +20,11 @@ import { DayScene } from "@/components/themes/DayScene";
 import { NatureScene } from "@/components/themes/NatureScene";
 import { SpaceScene } from "@/components/themes/SpaceScene";
 
-function ThemeSceneLayer() {
+function ThemeSceneLayer({ showcase }: { showcase: boolean }) {
   const { activeTheme } = useTheme();
-  if (activeTheme === "nature") return <NatureScene />;
-  if (activeTheme === "space") return <SpaceScene />;
-  return <DayScene />;
+  if (activeTheme === "nature") return <NatureScene showcase={showcase} />;
+  if (activeTheme === "space") return <SpaceScene showcase={showcase} />;
+  return <DayScene showcase={showcase} />;
 }
 
 function CoinBadge() {
@@ -56,7 +56,24 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, '') || "/";
   const isDashboard = location === "/dashboard";
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [backgroundShowcase, setBackgroundShowcase] = useState(false);
+  const backgroundViewRef = useRef<HTMLDivElement>(null);
   const logout = () => signOut({ redirectUrl: basePath });
+
+  useEffect(() => {
+    if (!isDashboard || !backgroundViewRef.current) {
+      setBackgroundShowcase(false);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setBackgroundShowcase(entry.isIntersecting && entry.intersectionRatio >= 0.35),
+      { threshold: [0, 0.35, 0.7] },
+    );
+
+    observer.observe(backgroundViewRef.current);
+    return () => observer.disconnect();
+  }, [isDashboard]);
 
   const NavLinks = ({ inSidebar = false }: { inSidebar?: boolean }) => (
     <div className="flex flex-col gap-1">
@@ -90,7 +107,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className={`min-h-[100dvh] w-full flex bg-background ${isDashboard ? `app-theme-${activeTheme}` : ""}`}>
-      {isDashboard && <ThemeSceneLayer />}
+      {isDashboard && <ThemeSceneLayer showcase={backgroundShowcase} />}
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 flex-col border-r border-sidebar-border bg-sidebar px-4 py-6 sticky top-0 h-dvh self-start relative z-10">
         <div className="flex items-center gap-3 px-2 mb-10">
@@ -151,6 +168,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           {children}
           {isDashboard && (
             <div
+              ref={backgroundViewRef}
               className="min-h-[100dvh]"
               aria-hidden="true"
               data-testid="dashboard-background-view"
