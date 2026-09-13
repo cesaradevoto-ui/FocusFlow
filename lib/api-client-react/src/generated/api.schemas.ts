@@ -5,6 +5,35 @@
  * ADHD Focus App API
  * OpenAPI spec version: 0.1.0
  */
+export type AssistantMessageRole = typeof AssistantMessageRole[keyof typeof AssistantMessageRole];
+
+
+export const AssistantMessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface AssistantMessage {
+  role: AssistantMessageRole;
+  /**
+     * @minLength 1
+     * @maxLength 20000
+     */
+  content: string;
+}
+
+export interface AssistantConversation {
+  /**
+     * @minItems 1
+     * @maxItems 30
+     */
+  messages: AssistantMessage[];
+}
+
+export interface AssistantReply {
+  content: string;
+}
+
 export interface HealthStatus {
   status: string;
 }

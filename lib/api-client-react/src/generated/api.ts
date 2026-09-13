@@ -21,6 +21,8 @@ import type {
 
 import type {
   ApiErrorResponse,
+  AssistantConversation,
+  AssistantReply,
   CoinBalance,
   DayStats,
   FocusSession,
@@ -69,6 +71,77 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSendAssistantMessageUrl = () => {
+
+
+
+
+  return `/api/assistant/messages`
+}
+
+/**
+ * @summary Chat with the focus assistant
+ */
+export const sendAssistantMessage = async (assistantConversation: AssistantConversation, options?: RequestInit): Promise<AssistantReply> => {
+
+  return customFetch<AssistantReply>(getSendAssistantMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(assistantConversation)
+  }
+);}
+
+
+
+
+
+export const getSendAssistantMessageMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAssistantMessage>>, TError,{data: BodyType<AssistantConversation>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendAssistantMessage>>, TError,{data: BodyType<AssistantConversation>}, TContext> => {
+
+const mutationKey = ['sendAssistantMessage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendAssistantMessage>>, {data: BodyType<AssistantConversation>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendAssistantMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendAssistantMessageMutationResult = NonNullable<Awaited<ReturnType<typeof sendAssistantMessage>>>
+    export type SendAssistantMessageMutationBody = BodyType<AssistantConversation>
+    export type SendAssistantMessageMutationError = ErrorType<void>
+
+    /**
+ * @summary Chat with the focus assistant
+ */
+export const useSendAssistantMessage = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAssistantMessage>>, TError,{data: BodyType<AssistantConversation>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendAssistantMessage>>,
+        TError,
+        {data: BodyType<AssistantConversation>},
+        TContext
+      > => {
+      return useMutation(getSendAssistantMessageMutationOptions(options));
+    }
 
 export const getHealthCheckUrl = () => {
 

@@ -7,6 +7,10 @@
  */
 
 export * from './apiErrorResponse';
+export * from './assistantConversation';
+export * from './assistantMessage';
+export * from './assistantMessageRole';
+export * from './assistantReply';
 export * from './coinBalance';
 export * from './dayStats';
 export * from './focusSession';

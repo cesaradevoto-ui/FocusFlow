@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Timer, Calendar as CalendarIcon, Shield, Menu, ShieldCheck, LogOut, UserRound, Focus as FocusIcon } from "lucide-react";
+import { LayoutDashboard, Timer, Calendar as CalendarIcon, Shield, Menu, ShieldCheck, LogOut, UserRound, Focus as FocusIcon, MessageCircle } from "lucide-react";
 import { useClerk } from "@clerk/react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ const NAV_ITEMS = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Focus", href: "/focus", icon: FocusIcon },
   { name: "Schedule", href: "/schedule", icon: CalendarIcon },
+  { name: "Assistant", href: "/assistant", icon: MessageCircle },
   { name: "Restrictions", href: "/restrictions", icon: Shield },
   { name: "Account", href: "/account", icon: UserRound },
   { name: "Admin", href: "/admin", icon: ShieldCheck },

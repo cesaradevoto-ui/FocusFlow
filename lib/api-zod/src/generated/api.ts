@@ -9,6 +9,27 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Chat with the focus assistant
+ */
+export const sendAssistantMessageBodyMessagesItemContentMax = 20000;
+
+export const sendAssistantMessageBodyMessagesMax = 30;
+
+
+
+export const SendAssistantMessageBody = zod.object({
+  "messages": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string().min(1).max(sendAssistantMessageBodyMessagesItemContentMax)
+})).min(1).max(sendAssistantMessageBodyMessagesMax)
+})
+
+export const SendAssistantMessageResponse = zod.object({
+  "content": zod.string()
+})
+
+
+/**
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({

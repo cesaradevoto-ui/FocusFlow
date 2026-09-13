@@ -23,6 +23,30 @@ tags:
   - name: coins
     description: Coin economy and purchases
 paths:
+  /assistant/messages:
+    post:
+      operationId: sendAssistantMessage
+      tags: [assistant]
+      summary: Chat with the focus assistant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantConversation"
+      responses:
+        "200":
+          description: Assistant reply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantReply"
+        "400":
+          description: Invalid conversation
+        "429":
+          description: Too many requests
+        "502":
+          description: AI service unavailable
   /healthz:
     get:
       operationId: healthCheck
@@ -509,6 +533,33 @@ paths:
 
 components:
   schemas:
+    AssistantMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          minLength: 1
+          maxLength: 20000
+    AssistantConversation:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/AssistantMessage"
+    AssistantReply:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
     HealthStatus:
       type: object
       required: [status]
