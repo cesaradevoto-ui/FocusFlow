@@ -184,6 +184,19 @@ export interface ScheduleBlockUpdate {
   focusModeEnabled?: boolean;
 }
 
+export interface GoogleCalendarEvent {
+  id: string;
+  title: string;
+  /** ISO 8601 date-time, or YYYY-MM-DD for all-day events */
+  start: string;
+  /** ISO 8601 date-time, or exclusive YYYY-MM-DD for all-day events */
+  end: string;
+  allDay: boolean;
+  calendarName: string;
+  /** @nullable */
+  htmlLink?: string | null;
+}
+
 export interface Restriction {
   id: number;
   name: string;
@@ -256,4 +269,15 @@ export const GetTasksPriority = {
   medium: 'medium',
   high: 'high',
 } as const;
+
+export type GetGoogleCalendarEventsParams = {
+/**
+ * ISO 8601 date-time
+ */
+timeMin: string;
+/**
+ * ISO 8601 date-time
+ */
+timeMax: string;
+};
 

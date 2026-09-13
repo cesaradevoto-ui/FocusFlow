@@ -28,7 +28,9 @@ import type {
   FocusSession,
   FocusSessionInput,
   FocusSessionUpdate,
+  GetGoogleCalendarEventsParams,
   GetTasksParams,
+  GoogleCalendarEvent,
   HealthStatus,
   PurchaseInput,
   Restriction,
@@ -1254,6 +1256,90 @@ export function useGetTodaySchedule<TData = Awaited<ReturnType<typeof getTodaySc
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetTodayScheduleQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetGoogleCalendarEventsUrl = (params: GetGoogleCalendarEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/schedule/google-events?${stringifiedParams}` : `/api/schedule/google-events`
+}
+
+/**
+ * @summary List the current user's Google Calendar events in a date range
+ */
+export const getGoogleCalendarEvents = async (params: GetGoogleCalendarEventsParams, options?: RequestInit): Promise<GoogleCalendarEvent[]> => {
+
+  return customFetch<GoogleCalendarEvent[]>(getGetGoogleCalendarEventsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGoogleCalendarEventsQueryKey = (params?: GetGoogleCalendarEventsParams,) => {
+    return [
+    `/api/schedule/google-events`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetGoogleCalendarEventsQueryOptions = <TData = Awaited<ReturnType<typeof getGoogleCalendarEvents>>, TError = ErrorType<ApiErrorResponse>>(params: GetGoogleCalendarEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGoogleCalendarEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGoogleCalendarEventsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGoogleCalendarEvents>>> = ({ signal }) => getGoogleCalendarEvents(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGoogleCalendarEvents>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGoogleCalendarEventsQueryResult = NonNullable<Awaited<ReturnType<typeof getGoogleCalendarEvents>>>
+export type GetGoogleCalendarEventsQueryError = ErrorType<ApiErrorResponse>
+
+
+/**
+ * @summary List the current user's Google Calendar events in a date range
+ */
+
+export function useGetGoogleCalendarEvents<TData = Awaited<ReturnType<typeof getGoogleCalendarEvents>>, TError = ErrorType<ApiErrorResponse>>(
+ params: GetGoogleCalendarEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGoogleCalendarEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGoogleCalendarEventsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

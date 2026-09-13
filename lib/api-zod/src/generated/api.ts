@@ -336,6 +336,26 @@ export const GetTodayScheduleResponse = zod.array(GetTodayScheduleResponseItem)
 
 
 /**
+ * @summary List the current user's Google Calendar events in a date range
+ */
+export const GetGoogleCalendarEventsQueryParams = zod.object({
+  "timeMin": zod.coerce.string(),
+  "timeMax": zod.coerce.string()
+})
+
+export const GetGoogleCalendarEventsResponseItem = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "start": zod.string().describe('ISO 8601 date-time, or YYYY-MM-DD for all-day events'),
+  "end": zod.string().describe('ISO 8601 date-time, or exclusive YYYY-MM-DD for all-day events'),
+  "allDay": zod.boolean(),
+  "calendarName": zod.string(),
+  "htmlLink": zod.string().nullish()
+})
+export const GetGoogleCalendarEventsResponse = zod.array(GetGoogleCalendarEventsResponseItem)
+
+
+/**
  * @summary Update a schedule block
  */
 export const UpdateScheduleBlockParams = zod.object({

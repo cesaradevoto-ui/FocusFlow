@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { clerkClient } from "@clerk/express";
 import { eq, and } from "drizzle-orm";
 import { db, scheduleBlocksTable } from "@workspace/db";
 import { getAuthenticatedUserId } from "../middlewares/requireAuth";
@@ -11,7 +12,23 @@ import {
   UpdateScheduleBlockBody,
   UpdateScheduleBlockResponse,
   DeleteScheduleBlockParams,
+  GetGoogleCalendarEventsQueryParams,
+  GetGoogleCalendarEventsResponse,
 } from "@workspace/api-zod";
+
+const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+
+type GoogleEventListResponse = {
+  items?: Array<{
+    id?: string;
+    summary?: string;
+    htmlLink?: string;
+    start?: { date?: string; dateTime?: string };
+    end?: { date?: string; dateTime?: string };
+    organizer?: { displayName?: string; email?: string };
+  }>;
+  nextPageToken?: string;
+};
 
 function parseBlock(block: { daysOfWeek: string; [key: string]: unknown }) {
   return {
@@ -65,6 +82,112 @@ router.get("/schedule/today", async (req, res): Promise<void> => {
     .filter((b) => (b.daysOfWeek as number[]).includes(today));
 
   res.json(todayBlocks.map((b) => GetTodayScheduleResponseItem.parse(b)));
+});
+
+router.get("/schedule/google-events", async (req, res): Promise<void> => {
+  const userId = getAuthenticatedUserId(req);
+  const query = GetGoogleCalendarEventsQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: "Choose a valid calendar date range." });
+    return;
+  }
+
+  const timeMin = new Date(query.data.timeMin);
+  const timeMax = new Date(query.data.timeMax);
+  if (Number.isNaN(timeMin.getTime()) || Number.isNaN(timeMax.getTime()) || timeMax <= timeMin) {
+    res.status(400).json({ error: "The calendar end date must be after the start date." });
+    return;
+  }
+  if (timeMax.getTime() - timeMin.getTime() > 370 * 24 * 60 * 60 * 1000) {
+    res.status(400).json({ error: "Choose a calendar range of one year or less." });
+    return;
+  }
+
+  try {
+    const tokenResponse = await clerkClient.users.getUserOauthAccessToken(userId, "google");
+    const oauthToken = tokenResponse.data.find(
+      (candidate) => candidate.scopes?.includes(GOOGLE_CALENDAR_SCOPE),
+    );
+
+    if (!oauthToken) {
+      res.status(403).json({
+        error: "Connect Google Calendar and grant read-only calendar permission to import events.",
+      });
+      return;
+    }
+
+    const events: GoogleEventListResponse["items"] = [];
+    let pageToken: string | undefined;
+
+    do {
+      const params = new URLSearchParams({
+        timeMin: timeMin.toISOString(),
+        timeMax: timeMax.toISOString(),
+        singleEvents: "true",
+        orderBy: "startTime",
+        maxResults: "2500",
+      });
+      if (pageToken) params.set("pageToken", pageToken);
+
+      const googleResponse = await fetch(
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events?${params.toString()}`,
+        { headers: { Authorization: `Bearer ${oauthToken.token}` } },
+      );
+
+      if (googleResponse.status === 401 || googleResponse.status === 403) {
+        res.status(403).json({
+          error: "Google Calendar permission is missing or expired. Reconnect your calendar.",
+        });
+        return;
+      }
+      if (googleResponse.status === 429) {
+        const retryAfter = googleResponse.headers.get("retry-after");
+        if (retryAfter) res.setHeader("Retry-After", retryAfter);
+        res.status(429).json({ error: "Google Calendar is temporarily rate limited. Try again shortly." });
+        return;
+      }
+      if (!googleResponse.ok) {
+        req.log.warn({ statusCode: googleResponse.status }, "Google Calendar request failed");
+        res.status(502).json({ error: "Google Calendar could not be reached. Try refreshing shortly." });
+        return;
+      }
+
+      const page = (await googleResponse.json()) as GoogleEventListResponse;
+      events.push(...(page.items ?? []));
+      pageToken = page.nextPageToken;
+    } while (pageToken);
+
+    const normalized = events.flatMap((event) => {
+      const startValue = event.start?.dateTime ?? event.start?.date;
+      const endValue = event.end?.dateTime ?? event.end?.date;
+      if (!event.id || !startValue || !endValue) return [];
+
+      const isAllDay = Boolean(event.start?.date);
+      if (!isAllDay) {
+        const start = new Date(startValue);
+        const end = new Date(endValue);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
+      }
+
+      return [{
+        id: event.id,
+        title: event.summary?.trim() || "Busy",
+        start: startValue,
+        end: endValue,
+        allDay: isAllDay,
+        calendarName: event.organizer?.displayName ?? event.organizer?.email ?? "Google Calendar",
+        htmlLink: event.htmlLink ?? null,
+      }];
+    });
+
+    res.json(GetGoogleCalendarEventsResponse.parse(normalized));
+  } catch (error) {
+    req.log.warn(
+      { errorName: error instanceof Error ? error.name : "UnknownError" },
+      "Unable to retrieve Google Calendar events",
+    );
+    res.status(502).json({ error: "Google Calendar could not be reached. Try refreshing shortly." });
+  }
 });
 
 router.patch("/schedule/:id", async (req, res): Promise<void> => {

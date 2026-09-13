@@ -325,6 +325,58 @@ paths:
                 items:
                   $ref: "#/components/schemas/ScheduleBlock"
 
+  /schedule/google-events:
+    get:
+      operationId: getGoogleCalendarEvents
+      tags: [schedule]
+      summary: List the current user's Google Calendar events in a date range
+      parameters:
+        - name: timeMin
+          in: query
+          required: true
+          schema:
+            type: string
+            description: ISO 8601 date-time
+        - name: timeMax
+          in: query
+          required: true
+          schema:
+            type: string
+            description: ISO 8601 date-time
+      responses:
+        "200":
+          description: Google Calendar events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GoogleCalendarEvent"
+        "400":
+          description: Invalid date range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "403":
+          description: Google Calendar is not connected or permission is missing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "429":
+          description: Google Calendar request limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "502":
+          description: Google Calendar could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+
   /schedule/{id}:
     patch:
       operationId: updateScheduleBlock
@@ -749,6 +801,27 @@ components:
           type: string
         focusModeEnabled:
           type: boolean
+
+    GoogleCalendarEvent:
+      type: object
+      required: [id, title, start, end, allDay, calendarName]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        start:
+          type: string
+          description: ISO 8601 date-time, or YYYY-MM-DD for all-day events
+        end:
+          type: string
+          description: ISO 8601 date-time, or exclusive YYYY-MM-DD for all-day events
+        allDay:
+          type: boolean
+        calendarName:
+          type: string
+        htmlLink:
+          type: ["string", "null"]
 
     # ── Restriction schemas ───────────────────────────────────────────────
     Restriction:

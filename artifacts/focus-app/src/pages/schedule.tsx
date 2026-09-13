@@ -1,17 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { UserProfile, useUser } from "@clerk/react";
-import { useGetScheduleBlocks, useCreateScheduleBlock, useUpdateScheduleBlock, useDeleteScheduleBlock } from "@workspace/api-client-react";
+import { useGetScheduleBlocks, useCreateScheduleBlock, useUpdateScheduleBlock, useDeleteScheduleBlock, useGetGoogleCalendarEvents, getGetGoogleCalendarEventsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Trash2, Plus, Shield, Clock, ChevronLeft, ChevronRight, CalendarPlus } from "lucide-react";
+import { Trash2, Plus, Shield, Clock, ChevronLeft, ChevronRight, CalendarPlus, RefreshCw, CalendarDays } from "lucide-react";
 import {
   format, parse, addDays, addWeeks, subWeeks, addMonths, subMonths,
   addYears, subYears, startOfWeek, startOfMonth, endOfMonth,
-  eachDayOfInterval, isSameMonth, isToday as dateFnsIsToday,
+  eachDayOfInterval, isSameMonth, isSameDay, isToday as dateFnsIsToday,
+  startOfDay, endOfDay, startOfYear, endOfYear,
 } from "date-fns";
 
 // ─── Time picker ─────────────────────────────────────────────────────────────
@@ -101,13 +102,21 @@ function minutesToTop(mins: number) {
 function formatTimeStr(timeStr: string) {
   try { return format(parse(timeStr, "HH:mm", new Date()), "h:mm a"); } catch { return timeStr; }
 }
+function parseEventBoundary(value: string, allDay: boolean) {
+  return new Date(allDay && /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+}
+function eventOverlapsDate(event: { start: string; end: string; allDay: boolean }, date: Date) {
+  const start = parseEventBoundary(event.start, event.allDay);
+  const end = parseEventBoundary(event.end, event.allDay);
+  return start < endOfDay(date) && end > startOfDay(date);
+}
 
 interface LaidOutBlock { block: any; startM: number; endM: number; col: number; cols: number; }
 
 function layoutDayBlocks(dayBlocks: any[]): LaidOutBlock[] {
   const sorted = [...dayBlocks]
     .map(b => ({ block: b, startM: timeToMinutes(b.startTime), endM: Math.max(timeToMinutes(b.endTime), timeToMinutes(b.startTime) + 15) }))
-    .sort((a, b) => a.startM - b.startM || a.endM - b.endM || a.block.id - b.block.id);
+    .sort((a, b) => a.startM - b.startM || a.endM - b.endM || String(a.block.id).localeCompare(String(b.block.id)));
   const result: LaidOutBlock[] = [];
   let cluster: { startM: number; endM: number; col: number; block: any }[] = [];
   let clusterEnd = -1;
@@ -133,11 +142,12 @@ function layoutDayBlocks(dayBlocks: any[]): LaidOutBlock[] {
 // ─── Time grid (shared by Day + Week views) ───────────────────────────────────
 
 function TimeGrid({
-  columns, blocks, isLoading, nowMinutes, todayDayOfWeek,
+  columns, blocks, googleEvents, isLoading, nowMinutes, todayDayOfWeek,
   onClickSlot, onEditBlock, onDeleteBlock,
 }: {
   columns: { date: Date; dayIndex: number; label: string }[];
   blocks: any[] | undefined;
+  googleEvents: any[] | undefined;
   isLoading: boolean;
   nowMinutes: number;
   todayDayOfWeek: number;
@@ -162,6 +172,18 @@ function TimeGrid({
 
       {columns.map(({ date, dayIndex }) => {
         const dayBlocks = blocks?.filter(b => b.daysOfWeek.includes(dayIndex)) || [];
+        const dayGoogleEvents = googleEvents?.filter(event => eventOverlapsDate(event, date)) || [];
+        const laidOutGoogleEvents = layoutDayBlocks(dayGoogleEvents.map(event => {
+          const eventStart = parseEventBoundary(event.start, event.allDay);
+          const eventEnd = parseEventBoundary(event.end, event.allDay);
+          const startM = event.allDay || eventStart < startOfDay(date) ? 0 : eventStart.getHours() * 60 + eventStart.getMinutes();
+          const endM = event.allDay || eventEnd > endOfDay(date) ? 24 * 60 : eventEnd.getHours() * 60 + eventEnd.getMinutes();
+          return {
+            ...event,
+            startTime: `${String(Math.floor(startM / 60)).padStart(2, "0")}:${String(startM % 60).padStart(2, "0")}`,
+            endTime: endM === 24 * 60 ? "24:00" : `${String(Math.floor(endM / 60)).padStart(2, "0")}:${String(endM % 60).padStart(2, "0")}`,
+          };
+        }));
         const isToday = dateFnsIsToday(date);
         return (
           <div key={dayIndex} className={`relative border-l border-border/60 ${isToday ? "bg-primary/[0.03]" : ""}`}>
@@ -203,6 +225,39 @@ function TimeGrid({
                 </div>
               );
             })}
+            {laidOutGoogleEvents.map(({ block: event, startM, endM, col, cols }) => {
+              const eventStart = parseEventBoundary(event.start, event.allDay);
+              const eventEnd = parseEventBoundary(event.end, event.allDay);
+              const top = minutesToTop(startM);
+              const height = event.allDay ? 28 : Math.max(minutesToTop(endM) - top, 22);
+              const widthPct = 100 / cols;
+              return (
+                <a key={`google-${event.id}-${date.toISOString()}`}
+                  href={event.htmlLink || undefined}
+                  target={event.htmlLink ? "_blank" : undefined}
+                  rel={event.htmlLink ? "noreferrer" : undefined}
+                  onClick={e => e.stopPropagation()}
+                  aria-label={`${event.title}, imported from Google Calendar`}
+                  className={`absolute rounded-md border border-blue-500/50 border-dashed bg-blue-500/10 px-2 py-1 overflow-hidden z-10 ${event.htmlLink ? "hover:bg-blue-500/20" : "cursor-default"}`}
+                  style={{
+                    top,
+                    height,
+                    left: `calc(${col * widthPct}% + 8px)`,
+                    width: `calc(${widthPct}% - ${cols > 1 ? 10 : 16}px)`,
+                  }}
+                >
+                  <p className="truncate text-xs font-semibold text-blue-700 dark:text-blue-300">
+                    <CalendarDays className="mr-1 inline h-3 w-3 -mt-0.5" />
+                    {event.title}
+                  </p>
+                  {!event.allDay && height >= 44 && (
+                    <p className="truncate text-[10px] text-blue-700/70 dark:text-blue-300/70">
+                      {format(eventStart, "h:mm a")} – {format(eventEnd, "h:mm a")}
+                    </p>
+                  )}
+                </a>
+              );
+            })}
             {isToday && (
               <div className="absolute left-0 right-0 z-20 pointer-events-none" style={{ top: minutesToTop(nowMinutes) }}>
                 <div className="relative h-0.5 bg-red-500">
@@ -235,6 +290,36 @@ export default function Schedule() {
   const [view, setView] = useState<CalendarView>("week");
   const [currentDate, setCurrentDate] = useState(new Date());
   const scrollRef = useRef<HTMLDivElement>(null);
+  const googleAccount = user?.externalAccounts.find((account) => account.provider === "google");
+  const calendarRange = (() => {
+    if (view === "day") return { start: startOfDay(currentDate), end: endOfDay(currentDate) };
+    if (view === "week") {
+      const start = startOfWeek(currentDate);
+      return { start, end: endOfDay(addDays(start, 6)) };
+    }
+    if (view === "month") return { start: startOfWeek(startOfMonth(currentDate)), end: endOfDay(addDays(startOfWeek(endOfMonth(currentDate)), 6)) };
+    return { start: startOfYear(currentDate), end: endOfYear(currentDate) };
+  })();
+  const googleEventsParams = {
+    timeMin: calendarRange.start.toISOString(),
+    timeMax: calendarRange.end.toISOString(),
+  };
+  const {
+    data: googleEvents,
+    error: googleEventsError,
+    isFetching: isFetchingGoogleEvents,
+    refetch: refetchGoogleEvents,
+  } = useGetGoogleCalendarEvents(
+    googleEventsParams,
+    {
+      query: {
+        queryKey: getGetGoogleCalendarEventsQueryKey(googleEventsParams),
+        enabled: Boolean(googleAccount),
+        retry: false,
+        staleTime: 5 * 60_000,
+      },
+    },
+  );
 
   const defaultForm = { title: "", startTime: "09:00", endTime: "10:00", daysOfWeek: [1,2,3,4,5], color: COLORS[0], focusModeEnabled: true };
   const [form, setForm] = useState(defaultForm);
@@ -275,7 +360,6 @@ export default function Schedule() {
 
   const handleConnectGoogleCalendar = async () => {
     setCalendarConnectError(null);
-    const googleAccount = user?.externalAccounts.find((account) => account.provider === "google");
 
     if (!googleAccount) {
       setIsCalendarConnectOpen(true);
@@ -288,11 +372,22 @@ export default function Schedule() {
         additionalScopes: ["https://www.googleapis.com/auth/calendar.readonly"],
         redirectUrl: window.location.href,
       });
+      await refetchGoogleEvents();
     } catch {
       setCalendarConnectError("Google Calendar could not be connected. Please try again.");
+    } finally {
       setIsConnectingCalendar(false);
     }
   };
+
+  const googleErrorMessage = (() => {
+    if (!googleEventsError) return null;
+    const apiError = googleEventsError as { status?: number; data?: { error?: string } };
+    return apiError.data?.error
+      ?? (apiError.status === 403
+        ? "Reconnect Google Calendar to restore read-only access."
+        : "Google Calendar events could not be loaded.");
+  })();
 
   const headerTitle = () => {
     if (view === "day")   return format(currentDate, "EEEE, MMMM d, yyyy");
@@ -398,8 +493,14 @@ export default function Schedule() {
             className="rounded-xl gap-1.5 h-9"
           >
             <CalendarPlus className="h-4 w-4" />
-            {isConnectingCalendar ? "Connecting…" : "Connect Google Calendar"}
+            {isConnectingCalendar ? "Connecting…" : googleAccount ? "Reconnect Google" : "Connect Google Calendar"}
           </Button>
+          {googleAccount && (
+            <Button variant="outline" size="icon" onClick={() => refetchGoogleEvents()}
+              disabled={isFetchingGoogleEvents} className="h-9 w-9 rounded-xl" aria-label="Refresh Google Calendar events">
+              <RefreshCw className={`h-4 w-4 ${isFetchingGoogleEvents ? "animate-spin" : ""}`} />
+            </Button>
+          )}
           <Button onClick={() => handleOpenNew()} className="rounded-xl shadow-sm gap-1.5 h-9">
             <Plus className="h-4 w-4" /> Add Block
           </Button>
@@ -408,6 +509,17 @@ export default function Schedule() {
       {calendarConnectError && (
         <p className="mb-4 text-right text-sm text-destructive" role="alert">
           {calendarConnectError}
+        </p>
+      )}
+      {googleAccount && (
+        <div className="mb-4 flex items-center justify-end gap-2 text-xs text-muted-foreground">
+          <span className="h-2.5 w-2.5 rounded-sm border border-dashed border-blue-500 bg-blue-500/10" />
+          Google Calendar events are imported read-only
+        </div>
+      )}
+      {googleErrorMessage && (
+        <p className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-right text-sm text-destructive" role="alert">
+          {googleErrorMessage}
         </p>
       )}
 
@@ -505,7 +617,7 @@ export default function Schedule() {
               })}
             </div>
             <div ref={scrollRef}>
-              <TimeGrid columns={cols} blocks={blocks} isLoading={isLoading}
+              <TimeGrid columns={cols} blocks={blocks} googleEvents={googleEvents} isLoading={isLoading}
                 nowMinutes={nowMinutes} todayDayOfWeek={now.getDay()}
                 onClickSlot={handleOpenNew} onEditBlock={handleOpenEdit} onDeleteBlock={handleDelete} />
             </div>
@@ -529,6 +641,11 @@ export default function Schedule() {
               const inMonth = isSameMonth(date, currentDate);
               const today = dateFnsIsToday(date);
               const dayBlocks = blocks?.filter(b => b.daysOfWeek.includes(dayIdx)) || [];
+              const dayGoogleEvents = googleEvents?.filter(event => eventOverlapsDate(event, date)) || [];
+              const dayItems = [
+                ...dayBlocks.map(block => ({ kind: "block" as const, item: block })),
+                ...dayGoogleEvents.map(event => ({ kind: "google" as const, item: event })),
+              ];
               return (
                 <div key={date.toISOString()}
                   onClick={() => { setCurrentDate(date); setView("day"); }}
@@ -537,15 +654,23 @@ export default function Schedule() {
                     {format(date, "d")}
                   </div>
                   <div className="space-y-0.5">
-                    {dayBlocks.slice(0, 3).map(b => (
-                      <div key={b.id} onClick={e => { e.stopPropagation(); handleOpenEdit(b); }}
-                        className="truncate text-[11px] font-medium rounded px-1.5 py-0.5 leading-tight"
-                        style={{ backgroundColor: `${b.color || COLORS[0]}22`, color: b.color || COLORS[0] }}>
-                        {b.title}
-                      </div>
+                    {dayItems.slice(0, 3).map(({ kind, item }) => (
+                      kind === "block" ? (
+                        <div key={`block-${item.id}`} onClick={e => { e.stopPropagation(); handleOpenEdit(item); }}
+                          className="truncate text-[11px] font-medium rounded px-1.5 py-0.5 leading-tight"
+                          style={{ backgroundColor: `${item.color || COLORS[0]}22`, color: item.color || COLORS[0] }}>
+                          {item.title}
+                        </div>
+                      ) : (
+                        <a key={`google-${item.id}`} href={item.htmlLink || undefined} target={item.htmlLink ? "_blank" : undefined}
+                          rel={item.htmlLink ? "noreferrer" : undefined} onClick={e => e.stopPropagation()}
+                          className="block truncate rounded border border-dashed border-blue-500/40 bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium leading-tight text-blue-700 dark:text-blue-300">
+                          {item.title}
+                        </a>
+                      )
                     ))}
-                    {dayBlocks.length > 3 && (
-                      <div className="text-[10px] text-muted-foreground px-1">+{dayBlocks.length - 3} more</div>
+                    {dayItems.length > 3 && (
+                      <div className="text-[10px] text-muted-foreground px-1">+{dayItems.length - 3} more</div>
                     )}
                   </div>
                 </div>
@@ -585,13 +710,31 @@ export default function Schedule() {
                     const inMon  = isSameMonth(date, monthDate);
                     const today  = dateFnsIsToday(date);
                     const hasBl  = blocks?.some(b => b.daysOfWeek.includes(dayIdx)) ?? false;
+                    const googleEventCount = googleEvents?.filter(event => eventOverlapsDate(event, date)).length ?? 0;
                     return (
-                      <div key={date.toISOString()} className="flex flex-col items-center">
+                      <div key={date.toISOString()}
+                        onClick={event => {
+                          if (!inMon || googleEventCount === 0) return;
+                          event.stopPropagation();
+                          setCurrentDate(date);
+                          setView("day");
+                        }}
+                        className={`flex flex-col items-center ${inMon && googleEventCount > 0 ? "cursor-pointer" : ""}`}
+                        aria-label={googleEventCount > 0 ? `${googleEventCount} Google Calendar ${googleEventCount === 1 ? "event" : "events"} on ${format(date, "MMMM d")}` : undefined}>
                         <span className={`text-[10px] w-5 h-5 flex items-center justify-center rounded-full leading-none
                           ${today ? "bg-primary text-primary-foreground font-bold" : inMon ? "text-foreground" : "text-muted-foreground/30"}`}>
                           {format(date, "d")}
                         </span>
-                        {hasBl && inMon && <div className="h-1 w-1 rounded-full bg-primary/60 -mt-0.5" />}
+                        {inMon && (hasBl || googleEventCount > 0) && (
+                          <div className="mt-0.5 flex min-h-2 items-center gap-0.5">
+                            {hasBl && <span className="h-1 w-1 rounded-full bg-primary/60" />}
+                            {googleEventCount > 0 && (
+                              <span className="min-w-2 rounded-sm bg-blue-500 px-0.5 text-center text-[7px] font-bold leading-2 text-white">
+                                {googleEventCount > 9 ? "9+" : googleEventCount}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
