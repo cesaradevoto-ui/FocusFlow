@@ -19,8 +19,7 @@ import Tasks from '@/pages/tasks';
 import Timer from '@/pages/timer';
 import Schedule from '@/pages/schedule';
 import Restrictions from '@/pages/restrictions';
-import Shop from '@/pages/shop';
-import SettingsPage from '@/pages/settings';
+import Account from '@/pages/account';
 import Admin from '@/pages/admin';
 
 const queryClient = new QueryClient({
@@ -191,7 +190,8 @@ function SignedInApp() {
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/tasks" component={Tasks} /><Route path="/timer" component={Timer} />
           <Route path="/schedule" component={Schedule} /><Route path="/restrictions" component={Restrictions} />
-          <Route path="/shop" component={Shop} /><Route path="/settings" component={SettingsPage} />
+          <Route path="/account" component={Account} />
+          <Route path="/shop" component={Account} /><Route path="/settings" component={Account} />
           <Route path="/admin" component={Admin} /><Route component={NotFound} />
         </Switch></AppLayout>
       </TimerProvider></MusicProvider></ThemeProvider></CoinsProvider><Toaster /></TooltipProvider>
@@ -219,8 +219,9 @@ function ClerkProviderWithRoutes() {
         <Route path="/sign-up/*?" component={SignUpPage} />
         <Route path="/dashboard" component={ProtectedApp} /><Route path="/tasks" component={ProtectedApp} />
         <Route path="/timer" component={ProtectedApp} /><Route path="/schedule" component={ProtectedApp} />
-        <Route path="/restrictions" component={ProtectedApp} /><Route path="/shop" component={ProtectedApp} />
-        <Route path="/settings" component={ProtectedApp} /><Route path="/admin" component={ProtectedApp} />
+        <Route path="/restrictions" component={ProtectedApp} /><Route path="/account" component={ProtectedApp} />
+        <Route path="/shop" component={ProtectedApp} /><Route path="/settings" component={ProtectedApp} />
+        <Route path="/admin" component={ProtectedApp} />
         <Route component={ProtectedApp} />
       </Switch>
     </ClerkProvider>

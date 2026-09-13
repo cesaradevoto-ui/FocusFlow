@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu, ShoppingBag, ShieldCheck, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu, ShieldCheck, LogOut, UserRound } from "lucide-react";
 import { useClerk } from "@clerk/react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -46,8 +46,7 @@ const NAV_ITEMS = [
   { name: "Focus Timer", href: "/timer", icon: Timer },
   { name: "Schedule", href: "/schedule", icon: CalendarIcon },
   { name: "Restrictions", href: "/restrictions", icon: Shield },
-  { name: "Shop", href: "/shop", icon: ShoppingBag },
-  { name: "Settings", href: "/settings", icon: Settings },
+  { name: "Account", href: "/account", icon: UserRound },
   { name: "Admin", href: "/admin", icon: ShieldCheck },
 ];
 
@@ -63,7 +62,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const NavLinks = ({ inSidebar = false }: { inSidebar?: boolean }) => (
     <div className="flex flex-col gap-1">
       {NAV_ITEMS.map((item) => {
-        const isActive = location === item.href;
+        const isActive = item.href === "/account"
+          ? ["/account", "/shop", "/settings"].includes(location)
+          : location === item.href;
         return (
           <Link key={item.href} href={item.href}>
             <div
