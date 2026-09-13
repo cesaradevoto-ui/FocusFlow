@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { UserProfile } from "@clerk/react";
 import { useGetScheduleBlocks, useCreateScheduleBlock, useUpdateScheduleBlock, useDeleteScheduleBlock } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Trash2, Plus, Shield, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { Trash2, Plus, Shield, Clock, ChevronLeft, ChevronRight, CalendarPlus } from "lucide-react";
 import {
   format, parse, addDays, addWeeks, subWeeks, addMonths, subMonths,
   addYears, subYears, startOfWeek, startOfMonth, endOfMonth,
@@ -226,6 +227,7 @@ export default function Schedule() {
   const deleteBlock = useDeleteScheduleBlock();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isCalendarConnectOpen, setIsCalendarConnectOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [view, setView] = useState<CalendarView>("week");
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -365,11 +367,35 @@ export default function Schedule() {
               </button>
             ))}
           </div>
+          <Button
+            variant="outline"
+            onClick={() => setIsCalendarConnectOpen(true)}
+            className="rounded-xl gap-1.5 h-9"
+          >
+            <CalendarPlus className="h-4 w-4" />
+            Connect Google Calendar
+          </Button>
           <Button onClick={() => handleOpenNew()} className="rounded-xl shadow-sm gap-1.5 h-9">
             <Plus className="h-4 w-4" /> Add Block
           </Button>
         </div>
       </div>
+
+      <Dialog open={isCalendarConnectOpen} onOpenChange={setIsCalendarConnectOpen}>
+        <DialogContent className="h-[min(780px,90dvh)] max-w-[min(1000px,95vw)] overflow-auto p-0">
+          <DialogHeader className="border-b border-border px-6 py-4">
+            <DialogTitle>Connect Google Calendar</DialogTitle>
+          </DialogHeader>
+          <div className="flex justify-center overflow-auto p-4 md:p-6">
+            <UserProfile
+              routing="hash"
+              additionalOAuthScopes={{
+                google: ["https://www.googleapis.com/auth/calendar.readonly"],
+              }}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
