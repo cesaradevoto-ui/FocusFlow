@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Timer, Calendar as CalendarIcon, Shield, Menu, ShieldCheck, LogOut, UserRound, Focus as FocusIcon, MessageCircle } from "lucide-react";
+import { LayoutDashboard, Timer, Calendar as CalendarIcon, Shield, Menu, ShieldCheck, LogOut, UserRound, Focus as FocusIcon, MessageCircle, Clock3 } from "lucide-react";
 import { useClerk } from "@clerk/react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,34 @@ function CoinBadge() {
     >
       <span className="h-4 w-4 rounded-full bg-amber-400 border-2 border-amber-500 shrink-0" aria-hidden />
       {coins}
+    </div>
+  );
+}
+
+function LiveClock({ compact = false }: { compact?: boolean }) {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <div
+      className={`items-center gap-2 rounded-full border border-border/60 bg-card/90 font-semibold tabular-nums text-foreground shadow-sm backdrop-blur-md ${
+        compact ? "flex px-2.5 py-1.5 text-xs" : "hidden px-3.5 py-2 text-sm md:flex"
+      }`}
+      aria-label={`Current time: ${now.toLocaleTimeString()}`}
+      title={now.toLocaleDateString(undefined, { dateStyle: "full" })}
+    >
+      <Clock3 className={compact ? "h-3.5 w-3.5 text-primary" : "h-4 w-4 text-primary"} aria-hidden />
+      <time dateTime={now.toISOString()}>
+        {now.toLocaleTimeString(undefined, {
+          hour: "numeric",
+          minute: "2-digit",
+          second: compact ? undefined : "2-digit",
+        })}
+      </time>
     </div>
   );
 }
@@ -110,6 +138,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className={`min-h-[100dvh] w-full flex bg-background ${isDashboard ? `app-theme-${activeTheme}` : ""}`}>
       {isDashboard && <ThemeSceneLayer showcase={backgroundShowcase} />}
+      <div className="fixed right-6 top-5 z-30">
+        <LiveClock />
+      </div>
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 flex-col border-r border-sidebar-border bg-sidebar px-4 py-6 sticky top-0 h-dvh self-start relative z-10">
         <div className="flex items-center gap-3 px-2 mb-10">
@@ -141,6 +172,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <span className="font-semibold tracking-tight">FocusFlow</span>
           </div>
           <div className="flex items-center gap-2">
+          <LiveClock compact />
           <CoinBadge />
             <Button
               variant="ghost"
@@ -166,7 +198,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </header>
 
         {/* Main Content */}
-        <main className={`flex-1 w-full ${isAssistant ? "max-w-none p-0" : "p-4 md:p-8 lg:p-10 max-w-5xl mx-auto"}`}>
+        <main className={`flex-1 w-full ${isAssistant ? "max-w-none p-0" : "p-4 md:px-8 md:pb-8 md:pt-20 lg:px-10 lg:pb-10 lg:pt-20 max-w-5xl mx-auto"}`}>
           {children}
           {isDashboard && (
             <div

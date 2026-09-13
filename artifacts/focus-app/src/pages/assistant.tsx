@@ -191,7 +191,7 @@ function AssistantChat({ userId }: { userId: string }) {
 
   return (
     <div className="flex h-[calc(100dvh-4rem)] min-h-[560px] md:h-dvh flex-col">
-      <div className="flex items-center justify-between px-4 py-4 md:px-8 md:py-6">
+      <div className="flex items-center justify-between px-4 py-4 md:px-8 md:pb-6 md:pt-20">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Focus Assistant</h1>
           <p className="text-muted-foreground text-sm">
