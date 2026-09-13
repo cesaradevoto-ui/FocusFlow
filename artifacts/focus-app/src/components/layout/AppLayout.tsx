@@ -56,6 +56,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { activeTheme } = useTheme();
   const { signOut } = useClerk();
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, '') || "/";
+  const isDashboard = location === "/dashboard";
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const logout = () => signOut({ redirectUrl: basePath });
 
@@ -86,8 +87,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={`min-h-[100dvh] w-full flex bg-background app-theme-${activeTheme}`}>
-      <ThemeSceneLayer />
+    <div className={`min-h-[100dvh] w-full flex bg-background ${isDashboard ? `app-theme-${activeTheme}` : ""}`}>
+      {isDashboard && <ThemeSceneLayer />}
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 flex-col border-r border-sidebar-border bg-sidebar px-4 py-6 sticky top-0 h-dvh self-start relative z-10">
         <div className="flex items-center gap-3 px-2 mb-10">
