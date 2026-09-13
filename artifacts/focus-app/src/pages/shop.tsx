@@ -155,7 +155,7 @@ export default function Shop() {
     >
       <div>
         <h1 className="text-3xl font-semibold tracking-tight mb-2 flex items-center gap-2">
-          Shop <Sparkles className="h-6 w-6 text-amber-500" />
+          Cosmetics <Sparkles className="h-6 w-6 text-amber-500" />
         </h1>
         <p className="text-muted-foreground">
           Spend the coins you've earned on cozy new vibes for your workspace.

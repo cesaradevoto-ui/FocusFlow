@@ -125,7 +125,7 @@ export default function Dashboard() {
         <motion.div variants={item} className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-medium tracking-tight">Up Next</h2>
-            <Link href="/tasks" className="text-sm text-primary hover:underline flex items-center gap-1">
+             <Link href="/focus" className="text-sm text-primary hover:underline flex items-center gap-1">
               View all <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -150,7 +150,7 @@ export default function Dashboard() {
                       <p className="font-medium text-foreground truncate">{task.title}</p>
                       {task.description && <p className="text-sm text-muted-foreground truncate">{task.description}</p>}
                     </div>
-                    <Link href={`/timer?taskId=${task.id}`} className="flex-shrink-0">
+                    <Link href={`/focus?taskId=${task.id}`} className="flex-shrink-0">
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
                         <Play className="h-4 w-4" />
                       </Button>
@@ -181,7 +181,7 @@ export default function Dashboard() {
                 <h3 className="text-2xl font-semibold mb-2">Ready to focus?</h3>
                 <p className="text-muted-foreground max-w-xs mx-auto">Start a timer and get into the zone. One session at a time.</p>
               </div>
-              <Link href="/timer" className="inline-block">
+               <Link href="/focus" className="inline-block">
                 <Button size="lg" className="w-full sm:w-auto px-8 py-6 text-lg rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
                   Start Timer
                 </Button>

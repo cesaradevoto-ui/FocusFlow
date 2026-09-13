@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, CheckSquare, Timer, Calendar as CalendarIcon, Shield, Menu, ShieldCheck, LogOut, UserRound } from "lucide-react";
+import { LayoutDashboard, Timer, Calendar as CalendarIcon, Shield, Menu, ShieldCheck, LogOut, UserRound, Focus as FocusIcon } from "lucide-react";
 import { useClerk } from "@clerk/react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -42,8 +42,7 @@ function CoinBadge() {
 
 const NAV_ITEMS = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Tasks", href: "/tasks", icon: CheckSquare },
-  { name: "Focus Timer", href: "/timer", icon: Timer },
+  { name: "Focus", href: "/focus", icon: FocusIcon },
   { name: "Schedule", href: "/schedule", icon: CalendarIcon },
   { name: "Restrictions", href: "/restrictions", icon: Shield },
   { name: "Account", href: "/account", icon: UserRound },
@@ -64,6 +63,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
       {NAV_ITEMS.map((item) => {
         const isActive = item.href === "/account"
           ? ["/account", "/shop", "/settings"].includes(location)
+          : item.href === "/focus"
+            ? ["/focus", "/tasks", "/timer"].includes(location)
           : location === item.href;
         return (
           <Link key={item.href} href={item.href}>

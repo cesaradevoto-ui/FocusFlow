@@ -15,8 +15,7 @@ import { ArrowRight, CheckCircle2, Clock3, Sparkles, Timer as TimerIcon } from '
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import Dashboard from '@/pages/dashboard';
-import Tasks from '@/pages/tasks';
-import Timer from '@/pages/timer';
+import FocusPage from '@/pages/focus';
 import Schedule from '@/pages/schedule';
 import Restrictions from '@/pages/restrictions';
 import Account from '@/pages/account';
@@ -188,7 +187,8 @@ function SignedInApp() {
       <TooltipProvider><CoinsProvider><ThemeProvider><MusicProvider><TimerProvider>
         <AppLayout><Switch>
           <Route path="/dashboard" component={Dashboard} />
-          <Route path="/tasks" component={Tasks} /><Route path="/timer" component={Timer} />
+          <Route path="/focus" component={FocusPage} />
+          <Route path="/tasks" component={FocusPage} /><Route path="/timer" component={FocusPage} />
           <Route path="/schedule" component={Schedule} /><Route path="/restrictions" component={Restrictions} />
           <Route path="/account" component={Account} />
           <Route path="/shop" component={Account} /><Route path="/settings" component={Account} />
@@ -217,8 +217,9 @@ function ClerkProviderWithRoutes() {
         <Route path="/" component={HomeRedirect} />
         <Route path="/sign-in/*?" component={SignInPage} />
         <Route path="/sign-up/*?" component={SignUpPage} />
-        <Route path="/dashboard" component={ProtectedApp} /><Route path="/tasks" component={ProtectedApp} />
-        <Route path="/timer" component={ProtectedApp} /><Route path="/schedule" component={ProtectedApp} />
+        <Route path="/dashboard" component={ProtectedApp} /><Route path="/focus" component={ProtectedApp} />
+        <Route path="/tasks" component={ProtectedApp} /><Route path="/timer" component={ProtectedApp} />
+        <Route path="/schedule" component={ProtectedApp} />
         <Route path="/restrictions" component={ProtectedApp} /><Route path="/account" component={ProtectedApp} />
         <Route path="/shop" component={ProtectedApp} /><Route path="/settings" component={ProtectedApp} />
         <Route path="/admin" component={ProtectedApp} />
