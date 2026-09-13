@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { UserProfile } from "@clerk/react";
+import { UserProfile, useUser } from "@clerk/react";
 import { useGetScheduleBlocks, useCreateScheduleBlock, useUpdateScheduleBlock, useDeleteScheduleBlock } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -220,6 +220,7 @@ function TimeGrid({
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function Schedule() {
+  const { user } = useUser();
   const queryClient = useQueryClient();
   const { data: blocks, isLoading } = useGetScheduleBlocks({ query: { queryKey: ["schedule-blocks"] } });
   const createBlock = useCreateScheduleBlock();
@@ -228,6 +229,8 @@ export default function Schedule() {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCalendarConnectOpen, setIsCalendarConnectOpen] = useState(false);
+  const [isConnectingCalendar, setIsConnectingCalendar] = useState(false);
+  const [calendarConnectError, setCalendarConnectError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [view, setView] = useState<CalendarView>("week");
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -269,6 +272,27 @@ export default function Schedule() {
     if (view === "year")  setCurrentDate(d => addYears(d, 1));
   };
   const goToToday = () => setCurrentDate(new Date());
+
+  const handleConnectGoogleCalendar = async () => {
+    setCalendarConnectError(null);
+    const googleAccount = user?.externalAccounts.find((account) => account.provider === "google");
+
+    if (!googleAccount) {
+      setIsCalendarConnectOpen(true);
+      return;
+    }
+
+    setIsConnectingCalendar(true);
+    try {
+      await googleAccount.reauthorize({
+        additionalScopes: ["https://www.googleapis.com/auth/calendar.readonly"],
+        redirectUrl: window.location.href,
+      });
+    } catch {
+      setCalendarConnectError("Google Calendar could not be connected. Please try again.");
+      setIsConnectingCalendar(false);
+    }
+  };
 
   const headerTitle = () => {
     if (view === "day")   return format(currentDate, "EEEE, MMMM d, yyyy");
@@ -369,17 +393,23 @@ export default function Schedule() {
           </div>
           <Button
             variant="outline"
-            onClick={() => setIsCalendarConnectOpen(true)}
+            onClick={handleConnectGoogleCalendar}
+            disabled={isConnectingCalendar}
             className="rounded-xl gap-1.5 h-9"
           >
             <CalendarPlus className="h-4 w-4" />
-            Connect Google Calendar
+            {isConnectingCalendar ? "Connecting…" : "Connect Google Calendar"}
           </Button>
           <Button onClick={() => handleOpenNew()} className="rounded-xl shadow-sm gap-1.5 h-9">
             <Plus className="h-4 w-4" /> Add Block
           </Button>
         </div>
       </div>
+      {calendarConnectError && (
+        <p className="mb-4 text-right text-sm text-destructive" role="alert">
+          {calendarConnectError}
+        </p>
+      )}
 
       <Dialog open={isCalendarConnectOpen} onOpenChange={setIsCalendarConnectOpen}>
         <DialogContent className="h-[min(780px,90dvh)] max-w-[min(1000px,95vw)] overflow-auto p-0">
